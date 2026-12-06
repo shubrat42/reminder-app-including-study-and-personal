@@ -11,7 +11,7 @@
      are fine to store). Offline → falls back to the system font stack.
    =========================================================================== */
 
-const VERSION   = 'remindly-v16'; // v16: Clock page (World/Alarm/Stopwatch/Timer), toggle+preview fixes
+const VERSION   = 'remindly-v17'; // v17: header focus-music toggle, any-timezone world clock
 const SHELL     = `${VERSION}-shell`;
 const RUNTIME   = `${VERSION}-runtime`;
 
@@ -22,6 +22,7 @@ const PRECACHE_URLS = [
   './manifest.json',
   './festivals.json',   // offline Indian festival/holiday data
   './assets/alarm.mp3', // bundled alarm ring (precached so it plays offline too)
+  './assets/focus-music.m4a', // focus music loop (offline-capable)
   './icons/icon-192.png',
   './icons/icon-512.png',
 ];

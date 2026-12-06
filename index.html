@@ -349,6 +349,37 @@ body[data-view="clock"] .calendar-panel { display: none; }
 .wc-time small { font-size: 12px; font-weight: 600; color: var(--text-soft); margin-left: 2px; }
 .wc-local { color: var(--accent); }
 
+/* --- Add / remove any timezone --- */
+.wc-add { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; }
+.wc-add select {
+  flex: 1 1 200px; min-width: 0; max-width: 100%;
+  font: 500 13.5px/1.2 inherit; font-family: inherit; color: var(--text);
+  padding: 10px 12px; border-radius: 12px; cursor: pointer;
+  border: 1px solid var(--glass-brd); background: var(--glass-bg);
+}
+.wc-add select:focus { outline: none; border-color: var(--accent); }
+.wc-del {
+  margin-left: auto; flex: none; width: 26px; height: 26px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 0; border-radius: 50%; cursor: pointer;
+  background: var(--surface-2); color: var(--text-soft);
+  font: 600 12px/1 inherit; font-family: inherit;
+  transition: background var(--t-fast), color var(--t-fast);
+}
+.wc-del:hover { background: var(--danger-soft); color: var(--danger); }
+.wc-empty { text-align: center; color: var(--text-soft); font-size: 13px; padding: 14px 0 6px; }
+
+/* --- Focus music toggle (header) --- */
+.music-btn.playing {
+  color: var(--accent);
+  background: var(--accent-soft);
+  animation: musicPulse 2.4s ease-in-out infinite;
+}
+@keyframes musicPulse {
+  0%, 100% { box-shadow: 0 0 0 0 var(--accent-soft); }
+  50%      { box-shadow: 0 0 0 5px transparent; }
+}
+
 /* --- Stopwatch / Timer shared display --- */
 .stopwatch-face, .timer-face {
   text-align: center; padding: 18px 0 6px;
@@ -1129,10 +1160,17 @@ div.g-day:hover { transform: none; }
          on phones the List/Calendar/Clock switcher below the header does it -->
     <button class="icon-btn" id="clockViewBtn" title="Clock — alarms, stopwatch, timer" aria-label="Open the clock page">🕗</button>
 
+    <!-- Focus music: loops a calm, low-key track while the app is open -->
+    <button class="icon-btn music-btn" id="musicBtn" title="Focus music" aria-label="Play focus music" aria-pressed="false">🎵</button>
+
     <!-- Settings (gear) → settings modal -->
     <button class="icon-btn" id="settingsBtn" title="Settings" aria-label="Open settings">⚙️</button>
   </div>
 </header>
+
+<!-- Focus music track (loop). Plays only on an explicit button tap, as
+     browsers block audible autoplay. -->
+<audio id="focusMusic" src="assets/focus-music.m4a" loop preload="metadata"></audio>
 
 <!-- Mobile-only List/Calendar switcher (desktop shows both panels side by
      side, so this bar is hidden there; JS toggles body[data-view]). -->
@@ -1236,8 +1274,16 @@ div.g-day:hover { transform: none; }
     <button class="ck-tab" role="tab" aria-selected="false" data-ck="timer">Timer</button>
   </div>
 
-  <!-- World clock (rendered by JS) -->
-  <div class="ck-pane on" data-pane="world" id="worldPane"></div>
+  <!-- World clock — defaults plus any timezone the user adds (rows by JS) -->
+  <div class="ck-pane on" data-pane="world" id="worldPane">
+    <div class="wc-add">
+      <select id="tzSelect" aria-label="Choose a timezone to add">
+        <option value="">Add any timezone…</option>
+      </select>
+      <button type="button" class="ck-btn primary" id="tzAddBtn" style="min-width:auto; padding:11px 18px">Add</button>
+    </div>
+    <div id="worldRows"></div>
+  </div>
 
   <!-- Alarm -->
   <div class="ck-pane" data-pane="alarm">
@@ -1555,7 +1601,8 @@ div.g-day:hover { transform: none; }
     accPersonal: '',          // custom Personal hex
     fmt24: false,             // 24-hour time format (default 12h)
     tick: false,              // quiet clock tick every second (default off)
-    alarms: []                // Clock page alarms — OWN storage key, NOT reminders
+    alarms: [],               // Clock page alarms — OWN storage key, NOT reminders
+    worldZones: []            // World clock rows — OWN storage key (any IANA zone)
   };
 
   // Track which reminders have already fired so notifications trigger once.
@@ -1662,6 +1709,16 @@ div.g-day:hover { transform: none; }
       if (typeof prefs.fmt24 === 'boolean') state.fmt24 = prefs.fmt24;
       if (typeof prefs.tick === 'boolean') state.tick = prefs.tick;
     } catch (e) { /* defaults already set */ }
+
+    // World clock rows (own key; the defaults seed a first visit).
+    try {
+      var zones = JSON.parse(localStorage.getItem(WORLD_ZONES_KEY) || 'null');
+      if (Array.isArray(zones)) {
+        state.worldZones = zones.filter(function (z) {
+          return z && typeof z.city === 'string' && typeof z.tz === 'string';
+        });
+      }
+    } catch (e) { /* keep seeded defaults */ }
   }
 
   /** Persist reminders. */
@@ -2119,12 +2176,13 @@ div.g-day:hover { transform: none; }
      render, so background-tab throttling can never cause drift.
      ========================================================================== */
   var ALARMS_KEY = 'remindly.alarms.v1';   // alarms are NOT reminders
+  var WORLD_ZONES_KEY = 'remindly.worldzones.v1';   // user's world-clock cities
   var lastMainView = 'list';               // Clock's ‹ Back returns here
   var alarmFired = {};                     // 'id:datetime' → shown (per session)
   var alarmPickDays = [];                  // day-picker state for the Add row
 
   /* ------------------------------ world clock ------------------------------ */
-  var WORLD_ZONES = [
+  var DEFAULT_WORLD_ZONES = [
     { city: 'Delhi',    tz: 'Asia/Kolkata' },
     { city: 'London',   tz: 'Europe/London' },
     { city: 'New York', tz: 'America/New_York' },
@@ -2132,12 +2190,91 @@ div.g-day:hover { transform: none; }
     { city: 'Sydney',   tz: 'Australia/Sydney' }
   ];
 
+  /** Fallback zone list for browsers without Intl.supportedValuesOf. */
+  var FALLBACK_ZONES = [
+    'Africa/Cairo', 'Africa/Johannesburg', 'Africa/Lagos', 'Africa/Nairobi',
+    'America/Anchorage', 'America/Bogota', 'America/Chicago', 'America/Denver',
+    'America/Los_Angeles', 'America/Mexico_City', 'America/Sao_Paulo',
+    'America/Toronto', 'America/Vancouver', 'Asia/Bangkok', 'Asia/Dubai',
+    'Asia/Hong_Kong', 'Asia/Jakarta', 'Asia/Karachi', 'Asia/Kathmandu',
+    'Asia/Kolkata', 'Asia/Manila', 'Asia/Riyadh', 'Asia/Seoul', 'Asia/Shanghai',
+    'Asia/Singapore', 'Asia/Tokyo', 'Australia/Auckland', 'Australia/Perth',
+    'Australia/Sydney', 'Europe/Amsterdam', 'Europe/Berlin', 'Europe/Istanbul',
+    'Europe/London', 'Europe/Madrid', 'Europe/Moscow', 'Europe/Paris',
+    'Europe/Rome', 'Europe/Zurich', 'Pacific/Auckland', 'Pacific/Honolulu',
+    'UTC'
+  ];
+
+  /** Every IANA zone the browser knows, sorted for the picker. */
+  function allTimezones() {
+    try {
+      if (typeof Intl.supportedValuesOf === 'function') {
+        var list = Intl.supportedValuesOf('timeZone');
+        if (list && list.length) return list.slice();
+      }
+    } catch (e) { /* fall through */ }
+    return FALLBACK_ZONES.slice();
+  }
+
+  /** "Asia/Kolkata" → "Kolkata" (display name for a zone). */
+  function cityFromZone(tz) {
+    var parts = tz.split('/');
+    return (parts[parts.length - 1] || tz).replace(/_/g, ' ');
+  }
+
+  /** Persist the world-clock city list. */
+  function saveWorldZones() {
+    try { localStorage.setItem(WORLD_ZONES_KEY, JSON.stringify(state.worldZones)); }
+    catch (e) { /* fail-soft: the list still works this session */ }
+  }
+
+  /** Fill the "add timezone" <select> once (options never change at runtime). */
+  function buildTimezoneOptions() {
+    var sel = $('#tzSelect');
+    if (!sel || sel.dataset.ready) return;
+    var now = new Date();
+    var opts = allTimezones().map(function (tz) {
+      var off = '';
+      try {
+        off = new Intl.DateTimeFormat('en', { timeZone: tz, timeZoneName: 'shortOffset' })
+                .formatToParts(now)
+                .filter(function (p) { return p.type === 'timeZoneName'; })[0].value
+                .replace('GMT', 'UTC');
+      } catch (e) { /* no offset label */ }
+      return '<option value="' + esc(tz) + '">' + esc(cityFromZone(tz)) +
+             ' — ' + esc(tz) + (off ? ' (' + esc(off) + ')' : '') + '</option>';
+    });
+    sel.insertAdjacentHTML('beforeend', opts.join(''));
+    sel.dataset.ready = '1';
+  }
+
+  /** Add the picked zone (deduped) and re-render the rows. */
+  function addTimezone() {
+    var sel = $('#tzSelect');
+    var tz = sel && sel.value;
+    if (!tz) return;
+    if (state.worldZones.some(function (z) { return z.tz === tz; })) {
+      toast('🌍', 'Already added', cityFromZone(tz) + ' is already on your list.');
+      sel.value = '';
+      return;
+    }
+    state.worldZones.push({ city: cityFromZone(tz), tz: tz });
+    saveWorldZones();
+    sel.value = '';
+    renderWorldClock();
+    toast('🌍', 'Timezone added', cityFromZone(tz) + ' · ' + tz);
+  }
+
   /** Render the world-clock rows (UTC offset + Tomorrow/Yesterday flag). */
   function renderWorldClock() {
-    var pane = $('#worldPane');
-    if (!pane) return;
+    var rows = $('#worldRows');
+    if (!rows) return;
     var now = new Date();
-    pane.innerHTML = WORLD_ZONES.map(function (z) {
+    if (!state.worldZones.length) {
+      rows.innerHTML = '<div class="wc-empty">No cities yet — pick a timezone above.</div>';
+      return;
+    }
+    rows.innerHTML = state.worldZones.map(function (z, i) {
       var time = '--:--', sub = '';
       try {
         time = now.toLocaleTimeString('en-GB', { timeZone: z.tz, hour: '2-digit', minute: '2-digit' });
@@ -2149,8 +2286,10 @@ div.g-day:hover { transform: none; }
         if (dayDiff === 1) sub += ' · tomorrow';
         else if (dayDiff === -1) sub += ' · yesterday';
       } catch (e) { /* unknown zone — leave placeholders */ }
-      return '<div class="wc-row"><span class="wc-city"><b>' + z.city + '</b><small>' + sub + '</small></span>' +
-             '<span class="wc-time">' + time + '</span></div>';
+      return '<div class="wc-row"><span class="wc-city"><b>' + esc(z.city) + '</b><small>' + sub + '</small></span>' +
+             '<span class="wc-time">' + time + '</span>' +
+             '<button type="button" class="wc-del" data-del-zone="' + i + '"' +
+             ' title="Remove ' + esc(z.city) + '" aria-label="Remove ' + esc(z.city) + '">✕</button></div>';
     }).join('');
   }
 
@@ -2393,6 +2532,20 @@ div.g-day:hover { transform: none; }
     // --- back to the reminders view we came from ---
     $('#ckBackBtn').addEventListener('click', function () { setView(lastMainView); });
 
+    // --- world clock: any timezone can be added or removed ---
+    buildTimezoneOptions();
+    $('#tzAddBtn').addEventListener('click', addTimezone);
+    $('#tzSelect').addEventListener('change', function () {
+      if (this.value) addTimezone();          // picking one adds it right away
+    });
+    $('#worldRows').addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-del-zone]');
+      if (!btn) return;
+      state.worldZones.splice(+btn.dataset.delZone, 1);
+      saveWorldZones();
+      renderWorldClock();
+    });
+
     // --- alarm day picker (Mon…Sun chips in the Add row) ---
     document.querySelectorAll('[data-aday]').forEach(function (b) {
       b.addEventListener('click', function () {
@@ -2476,6 +2629,12 @@ div.g-day:hover { transform: none; }
         renderTimerIdle();
       });
     });
+
+    // First visit: seed the default cities (a saved empty list is respected).
+    if (!localStorage.getItem(WORLD_ZONES_KEY)) {
+      state.worldZones = DEFAULT_WORLD_ZONES.slice();
+      saveWorldZones();
+    }
 
     renderWorldClock();
     renderTimerIdle();
@@ -3804,6 +3963,36 @@ div.g-day:hover { transform: none; }
     });
   }
 
+  /* --------------------------- focus music --------------------------- */
+  /** Wire the header music toggle. The track loops quietly and only starts
+      on a tap — browsers block audible autoplay without a gesture. */
+  function wireMusic() {
+    var btn = $('#musicBtn'), audio = $('#focusMusic');
+    if (!btn || !audio) return;
+    audio.volume = 0.55;                       // calming, not distracting
+    function renderMusic() {
+      var playing = !audio.paused;
+      btn.classList.toggle('playing', playing);
+      btn.textContent = playing ? '⏸' : '🎵';
+      btn.setAttribute('aria-pressed', String(playing));
+      btn.setAttribute('aria-label', playing ? 'Pause focus music' : 'Play focus music');
+      btn.title = playing ? 'Pause focus music' : 'Play focus music';
+    }
+    btn.addEventListener('click', function () {
+      if (audio.paused) {
+        var p = audio.play();
+        if (p && p.catch) p.catch(function () {
+          toast('🎵', 'Music unavailable', 'Could not play the focus track.');
+        });
+      } else {
+        audio.pause();
+      }
+    });
+    audio.addEventListener('play', renderMusic);
+    audio.addEventListener('pause', renderMusic);
+    renderMusic();
+  }
+
   function init() {
     load();
     loadFestivals();
@@ -3819,6 +4008,7 @@ div.g-day:hover { transform: none; }
     setView(state.view);
     wireEvents();
     wireSettings();          // settings panel + contact section (once)
+    wireMusic();             // header focus-music toggle
     rearmFired();
     render();
     applyUrlAction();         // handle ?action=&id= deep-links (closed-app button presses)
