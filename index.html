@@ -332,7 +332,10 @@ body[data-view="clock"] .clock-page { display: block; }
 body[data-view="clock"] .list-panel,
 body[data-view="clock"] .calendar-panel { display: none; }
 
-.clock-page { max-width: 720px; margin: 0 auto; padding: 22px; }
+.clock-page { width: 100%; max-width: 720px; margin: 0 auto; padding: 22px; }
+/* Clock is a focused page: hide the overview cards so it sits directly
+   under the header instead of being pushed below the dashboard. */
+body[data-view="clock"] .dash { display: none; }
 .ck-head { display: flex; align-items: center; margin-bottom: 14px; }
 .ck-head h2 { font-size: 20px; font-weight: 800; letter-spacing: -.02em; }
 .ck-back {
@@ -1110,6 +1113,10 @@ div.g-day:hover { transform: none; }
   position: fixed; top: 16px; right: 16px; z-index: 200;
   display: flex; flex-direction: column; gap: 8px; width: min(340px, calc(100vw - 32px));
 }
+@media (min-width: 900px) {
+  /* Clear the header actions instead of covering the Add button. */
+  .toast-region { top: 124px; right: 26px; }
+}
 .toast {
   background: var(--glass-sheen), var(--glass-bg);
   -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
@@ -1463,7 +1470,8 @@ body[data-mode="personal"] .brand-badge svg { transform: scaleX(-1); }
 .cal-day.dim { opacity: .32; }
 .cal-day.today .num { background: var(--hi); color: var(--hi-ink); width: 26px; height: 26px; font-weight: 800; }
 .cal-day.selected { border-color: rgba(255,255,255,.9); background: rgba(255,255,255,.16); }
-.cal-day.festival { border-color: rgba(255,255,255,.55); }
+/* Lime ring keeps festivals distinct from the white selected-day ring. */
+.cal-day.festival { border-color: rgba(205,245,100,.55); }
 .cal-day.festival .num { color: #fff; }
 .cal-day .dots i { background: rgba(255,255,255,.9); }
 .cal-day .dots i.done { background: rgba(255,255,255,.45); }
@@ -1687,6 +1695,16 @@ body[data-mode="personal"] .brand-badge svg { transform: scaleX(-1); }
   }
   .backup-row { margin: 12px 0 0; }
 }
+
+/* Very small phones: drop the redundant calendar shortcut so the screen
+   title never collides with the header actions. */
+@media (max-width: 380px) {
+  .top-actions .hero-cal-btn { display: none; }
+  .brand h1 { font-size: 19px; }
+}
+
+/* The empty-state glyph is a block SVG inside a centered block — center it. */
+.empty-state .ico svg { margin: 0 auto; }
 
 @media (min-width: 900px) and (max-width: 1180px) {
   .main { grid-template-columns: minmax(0, 1fr) 318px; }
