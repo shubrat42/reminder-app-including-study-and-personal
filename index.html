@@ -1254,7 +1254,7 @@ body::before {
 .rail-brand { width: 30px; line-height: 0; margin-bottom: 12px; }
 .rail-brand svg { width: 100%; height: auto; display: block; }
 .rail-brand .logo-blue { fill: #1f8fff; }
-.rail-brand .logo-orange { fill: #c9f05f; }
+.rail-brand .logo-orange { fill: #ffa013; }
 body[data-mode="personal"] .rail-brand svg,
 body[data-mode="personal"] .brand-badge svg { transform: scaleX(-1); }
 .rail-nav { display: flex; flex-direction: column; gap: 10px; }
@@ -1340,6 +1340,8 @@ body[data-mode="personal"] .brand-badge svg { transform: scaleX(-1); }
   align-items: start;
 }
 .main > .card { min-width: 0; }
+.side-col { display: flex; flex-direction: column; gap: 16px; min-width: 0; align-self: start; }
+.side-col > .card { min-width: 0; }
 .dash { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .card {
   background: var(--card);
@@ -1696,6 +1698,137 @@ body[data-mode="personal"] .brand-badge svg { transform: scaleX(-1); }
   .backup-row { margin: 12px 0 0; }
 }
 
+/* ---------------------------- settings sheet ----------------------- */
+.settings-modal {
+  width: 100%; max-width: 540px; padding: 0; overflow: hidden;
+  display: flex; flex-direction: column;
+  background: var(--card);
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+.settings-modal .set-head {
+  flex: none; margin: 0; padding: 18px 20px 14px;
+  border-bottom: 1px solid var(--border);
+}
+.set-title { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.set-mark {
+  width: 40px; height: 40px; border-radius: 13px; flex: none;
+  display: grid; place-items: center;
+  background: var(--accent-soft); color: var(--accent);
+}
+.set-mark svg.ico { width: 19px; height: 19px; }
+.set-title h2 { font-size: 17.5px; font-weight: 800; letter-spacing: -.015em; }
+.set-title p { margin-top: 1px; font-size: 12px; color: var(--text-soft); }
+.set-head .icon-btn { margin-left: auto; }
+.set-body {
+  flex: 1 1 auto; min-height: 0; overflow-y: auto;
+  padding: 14px 16px 20px;
+  display: flex; flex-direction: column; gap: 10px;
+  overscroll-behavior: contain;
+}
+.settings-modal .set-sec {
+  margin: 0; padding: 15px 16px 16px;
+  border-radius: 18px; border: 1px solid var(--border);
+  background: var(--card-2);
+}
+.settings-modal .set-sec > h3 {
+  display: flex; align-items: center; gap: 7px; margin-bottom: 11px;
+}
+.settings-modal .set-sec > h3::before {
+  content: ''; width: 6px; height: 6px; border-radius: 50%;
+  background: var(--accent); flex: none;
+}
+.profile-row { display: flex; align-items: center; gap: 12px; }
+.profile-avatar {
+  width: 46px; height: 46px; border-radius: 50%; flex: none;
+  display: grid; place-items: center;
+  font-size: 18px; font-weight: 800; color: #fff;
+  background: linear-gradient(150deg, var(--accent), var(--accent-strong));
+  text-transform: uppercase;
+}
+.profile-field { flex: 1; min-width: 0; }
+.profile-q { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+.profile-field input {
+  width: 100%; padding: 10px 13px; border-radius: 13px;
+  font: 600 14.5px var(--font); color: var(--text);
+  background: var(--card); border: 1px solid var(--border);
+  transition: border-color var(--t-fast), box-shadow var(--t-fast);
+}
+.profile-field input::placeholder { color: var(--text-soft); font-weight: 500; }
+.profile-field input:focus {
+  outline: none; border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-softer);
+}
+.name-preview {
+  margin-top: 10px; font-size: 11.5px; line-height: 1.45; color: var(--text-soft);
+}
+.name-preview b { color: var(--text); font-weight: 600; }
+.set-note { margin: -4px 0 10px; font-size: 12px; line-height: 1.45; color: var(--text-soft); }
+.hero-greet {
+  font-size: 12.5px; font-weight: 600; letter-spacing: .01em;
+  color: var(--hero-ink); opacity: .8; margin-bottom: 3px;
+}
+@media (max-width: 340px) {
+  .snd-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 899px) {
+  .settings-modal { max-height: 92vh; }
+  .settings-modal .set-head { padding: 16px 16px 12px; }
+  .set-body { padding: 12px 12px 18px; gap: 8px; }
+  .settings-modal .set-sec { padding: 14px; border-radius: 16px; }
+}
+
+/* ---------------------------- analog clock ------------------------- */
+.analog-card {
+  padding: 18px;
+  display: flex; flex-direction: column; gap: 12px; align-items: center;
+}
+.analog-head {
+  width: 100%; display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
+}
+.analog-head h3 { font-size: 14px; font-weight: 700; letter-spacing: -.01em; }
+.analog-date { font-size: 11.5px; color: var(--text-soft); font-variant-numeric: tabular-nums; }
+.analog-face {
+  width: 100%; max-width: 232px; aspect-ratio: 1;
+  margin: 2px auto 0;
+  filter: drop-shadow(0 16px 26px rgba(0, 0, 0, .32));
+}
+.analog-face svg { width: 100%; height: 100%; display: block; }
+.analog-dial { fill: var(--card-2); stroke: var(--border); stroke-width: 1.5; }
+#analogTicks line { stroke: var(--text-soft); stroke-width: 1; opacity: .4; }
+#analogTicks line.major { stroke: var(--text); stroke-width: 2.4; opacity: .8; }
+.analog-hand { stroke-linecap: round; }
+.analog-hand.hour { stroke: var(--text); stroke-width: 6; }
+.analog-hand.min { stroke: var(--text); stroke-width: 3.6; }
+.analog-hand.sec { stroke: var(--hi); stroke-width: 1.6; }
+.analog-pin { fill: var(--hi); }
+.analog-pin-inner { fill: var(--card-2); }
+.analog-foot { display: flex; align-items: baseline; justify-content: center; gap: 8px; }
+.analog-digital {
+  font-size: 24px; font-weight: 700; letter-spacing: -.02em;
+  font-variant-numeric: tabular-nums; color: var(--text);
+}
+.analog-zone {
+  font-size: 10.5px; font-weight: 700; letter-spacing: .06em;
+  text-transform: uppercase; color: var(--text-soft);
+}
+
+/* Phone hero: digital clock beside the date */
+.hero-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.hero-clock {
+  font-size: 11.5px; font-weight: 700; letter-spacing: .03em;
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+  color: var(--hero-ink);
+  background: var(--hero-glass); border: 1px solid var(--hero-line);
+  border-radius: 999px; padding: 4px 9px;
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+}
+
+@media (max-width: 899px) {
+  .side-col { display: block; }
+  .analog-card { display: none; }
+}
+body[data-view="clock"] .side-col { display: none; }
+
 /* Very small phones: drop the redundant calendar shortcut so the screen
    title never collides with the header actions. */
 @media (max-width: 380px) {
@@ -1707,6 +1840,12 @@ body[data-mode="personal"] .brand-badge svg { transform: scaleX(-1); }
 .empty-state .ico svg { margin: 0 auto; }
 
 @media (min-width: 900px) and (max-width: 1180px) {
+  /* Not enough room for greeting + toggle + actions on one row: let the
+     header take two rows instead of squeezing the greeting into 3 lines. */
+  .app-header { flex-wrap: wrap; row-gap: 10px; }
+  .brand { flex: 1 1 100%; }
+  .mode-toggle { margin-left: 0; }
+  .top-actions { margin-left: auto; }
   .main { grid-template-columns: minmax(0, 1fr) 318px; }
   .dash-row { grid-template-columns: 1fr; }
   .ring-card { padding: 16px 18px; }
@@ -1777,7 +1916,6 @@ body[data-mode="personal"] .brand-badge svg { transform: scaleX(-1); }
   </div>
   <div class="rail-nav" role="tablist" aria-label="Switch view">
     <button class="view-tab rail-btn on" role="tab" aria-selected="true" data-view="list" title="Reminders" aria-label="Reminders"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-list"/></svg></button>
-    <button class="view-tab rail-btn" role="tab" aria-selected="false" data-view="calendar" title="Calendar" aria-label="Calendar"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-calendar"/></svg></button>
     <button class="view-tab rail-btn" id="clockViewBtn" role="tab" aria-selected="false" data-view="clock" title="Clock — alarms, stopwatch, timer" aria-label="Open the clock page"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-clock"/></svg></button>
   </div>
   <span class="rail-spacer"></span>
@@ -1840,7 +1978,11 @@ body[data-mode="personal"] .brand-badge svg { transform: scaleX(-1); }
   <!-- Phone hero: 7-day strip + the day's headline number (filled by JS) -->
   <div class="week-strip" id="weekStrip" aria-label="This week"></div>
   <div class="hero-metric">
-    <p class="hero-date" id="heroDate">—</p>
+    <p class="hero-greet" id="heroGreet">Good morning</p>
+    <div class="hero-top">
+      <p class="hero-date" id="heroDate">—</p>
+      <span class="hero-clock" id="heroClock" role="timer" aria-label="Current time">--:--</span>
+    </div>
     <p class="hero-big"><span id="heroBig">0</span> <span class="hero-unit" id="heroUnit">reminders</span></p>
     <p class="hero-sub" id="heroSub">Nothing scheduled today.</p>
   </div>
@@ -1946,6 +2088,9 @@ body[data-mode="personal"] .brand-badge svg { transform: scaleX(-1); }
 
   </div><!-- /.dash -->
 
+  <!-- --------------------------- RIGHT COLUMN -------------------------- -->
+  <div class="side-col">
+
   <!-- --------------------------- MONTH VIEW ---------------------------- -->
   <aside class="card cal-panel calendar-panel" aria-label="Month calendar">
     <div class="cal-head">
@@ -1973,6 +2118,38 @@ body[data-mode="personal"] .brand-badge svg { transform: scaleX(-1); }
     <!-- Day-detail popover (opens when a day is clicked; rendered by JS) -->
     <div class="day-pop" id="dayPop" hidden></div>
   </aside>
+
+  <!-- Analog clock — fills the empty right column under the calendar -->
+  <section class="card analog-card" aria-label="Analog clock">
+    <div class="analog-head">
+      <h3>Local time</h3>
+      <span class="analog-date" id="analogDate"></span>
+    </div>
+    <div class="analog-face">
+      <svg viewBox="0 0 200 200" role="img" aria-label="Current time">
+        <defs>
+          <radialGradient id="analogSheen" cx="34%" cy="24%" r="85%">
+            <stop offset="0%" stop-color="rgba(255,255,255,.13)"/>
+            <stop offset="100%" stop-color="rgba(255,255,255,0)"/>
+          </radialGradient>
+        </defs>
+        <circle cx="100" cy="100" r="94" class="analog-dial"/>
+        <circle cx="100" cy="100" r="94" fill="url(#analogSheen)"/>
+        <g id="analogTicks"></g>
+        <line id="analogHour" class="analog-hand hour" x1="100" y1="100" x2="100" y2="52"/>
+        <line id="analogMin" class="analog-hand min" x1="100" y1="100" x2="100" y2="34"/>
+        <line id="analogSec" class="analog-hand sec" x1="100" y1="114" x2="100" y2="27"/>
+        <circle cx="100" cy="100" r="5.5" class="analog-pin"/>
+        <circle cx="100" cy="100" r="2" class="analog-pin-inner"/>
+      </svg>
+    </div>
+    <div class="analog-foot">
+      <span class="analog-digital" id="analogDigital">--:--</span>
+      <span class="analog-zone" id="analogZone">Local</span>
+    </div>
+  </section>
+
+  </div><!-- /.side-col -->
 </main>
 
 <!-- =======================================================================
@@ -2103,13 +2280,34 @@ body[data-mode="personal"] .brand-badge svg { transform: scaleX(-1); }
      SETTINGS MODAL — sound, accents, clock, time format, contact
      ======================================================================= -->
 <div class="modal-overlay" id="settingsOverlay">
-  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
-    <div class="modal-head">
-      <h2 id="settingsTitle">Settings</h2>
+  <div class="modal settings-modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="modal-head set-head">
+      <div class="set-title">
+        <span class="set-mark" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><use href="#i-gear"/></svg></span>
+        <div>
+          <h2 id="settingsTitle">Settings</h2>
+          <p>Make Switchr feel like yours.</p>
+        </div>
+      </div>
       <button class="icon-btn" id="settingsCloseBtn" aria-label="Close settings"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-close"/></svg></button>
     </div>
 
-    <!-- ============ a) Reminder sound ============ -->
+    <div class="set-body">
+
+    <!-- ============ a) Profile ============ -->
+    <section class="set-sec set-profile">
+      <h3>Profile</h3>
+      <div class="profile-row">
+        <span class="profile-avatar" id="profileAvatar" aria-hidden="true">S</span>
+        <label class="profile-field" for="nameInput">
+          <span class="profile-q">What should Switchr call you?</span>
+          <input type="text" id="nameInput" maxlength="24" placeholder="Type your name" autocomplete="nickname" spellcheck="false">
+        </label>
+      </div>
+      <p class="name-preview" id="namePreview"></p>
+    </section>
+
+    <!-- ============ b) Reminder sound ============ -->
     <section class="set-sec">
       <h3>Reminder sound</h3>
       <div class="snd-grid" id="sndGrid">
@@ -2134,7 +2332,7 @@ body[data-mode="personal"] .brand-badge svg { transform: scaleX(-1); }
       </div>
     </section>
 
-    <!-- ============ b) Accent colors ============ -->
+    <!-- ============ c) Accent colors ============ -->
     <section class="set-sec">
       <h3>Accent colors</h3>
       <div class="acc-grid" id="accGrid">
@@ -2162,7 +2360,7 @@ body[data-mode="personal"] .brand-badge svg { transform: scaleX(-1); }
       </div>
     </section>
 
-    <!-- ============ c) Clock ============ -->
+    <!-- ============ d) Clock ============ -->
     <section class="set-sec">
       <h3>Clock</h3>
       <div class="set-row">
@@ -2179,9 +2377,10 @@ body[data-mode="personal"] .brand-badge svg { transform: scaleX(-1); }
       </div>
     </section>
 
-    <!-- ============ d) Contact / feedback ============ -->
+    <!-- ============ e) Contact / feedback ============ -->
     <section class="set-sec">
-      <h3>Have feedback or want a feature added? Reach out</h3>
+      <h3>Feedback</h3>
+      <p class="set-note">Have feedback or want a feature added? Reach out.</p>
       <div class="contact-row">
         <span class="who"><b>WhatsApp</b><small>fastest reply</small></span>
         <a class="contact-btn" id="waLink" href="#" target="_blank" rel="noopener"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chat"/></svg>Chat</a>
@@ -2191,6 +2390,7 @@ body[data-mode="personal"] .brand-badge svg { transform: scaleX(-1); }
         <button type="button" class="contact-btn" id="copyDiscordBtn"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-copy"/></svg>Copy</button>
       </div>
     </section>
+    </div><!-- /.set-body -->
   </div>
 </div>
 
@@ -2301,8 +2501,8 @@ body[data-mode="personal"] .brand-badge svg { transform: scaleX(-1); }
   // schedule-sync requests, so it is safe to ship in the client bundle.
   var APP_SECRET    = '__APP_SECRET__';
 
-  /* Name used in the header greeting ("Good evening, <name>").
-     Change this one constant to personalize. */
+  /* Default name used in the greeting until the user sets one in Settings.
+     The saved name lives in prefs (state.name) and wins over this. */
   var USER_NAME = 'Shubrat';
 
   /** @type {Array<Object>} source of truth for every reminder */
@@ -2325,6 +2525,7 @@ body[data-mode="personal"] .brand-badge svg { transform: scaleX(-1); }
     accPersonal: '',          // custom Personal hex
     fmt24: false,             // 24-hour time format (default 12h)
     tick: false,              // quiet clock tick every second (default off)
+    name: USER_NAME,          // called out in the greeting (Settings → Profile)
     alarms: [],               // Clock page alarms — OWN storage key, NOT reminders
     worldZones: []            // World clock rows — OWN storage key (any IANA zone)
   };
@@ -2407,6 +2608,14 @@ body[data-mode="personal"] .brand-badge svg { transform: scaleX(-1); }
       t.classList.toggle('on', on);
       t.setAttribute('aria-selected', String(on));
     });
+    /* The desktop rail has no separate calendar tab: the calendar is always
+       on screen, so the list tab represents both non-clock views. */
+    var railList = document.querySelector('.rail .view-tab[data-view="list"]');
+    if (railList) {
+      var railOn = state.view !== 'clock';
+      railList.classList.toggle('on', railOn);
+      railList.setAttribute('aria-selected', String(railOn));
+    }
     savePrefs();
     if (state.view === 'calendar') renderCalendar();   // fresh dots + layout
   }
@@ -2432,6 +2641,7 @@ body[data-mode="personal"] .brand-badge svg { transform: scaleX(-1); }
       if (typeof prefs.accPersonal === 'string' && /^#[0-9a-fA-F]{6}$/.test(prefs.accPersonal)) state.accPersonal = prefs.accPersonal;
       if (typeof prefs.fmt24 === 'boolean') state.fmt24 = prefs.fmt24;
       if (typeof prefs.tick === 'boolean') state.tick = prefs.tick;
+      if (typeof prefs.name === 'string') state.name = prefs.name.slice(0, 24);
     } catch (e) { /* defaults already set */ }
 
     // World clock rows (own key; the defaults seed a first visit).
@@ -2732,16 +2942,59 @@ body[data-mode="personal"] .brand-badge svg { transform: scaleX(-1); }
   /** Header clock (HH:MM:SS). Also triggers the optional tick exactly once
       per second-change (the shared ticker runs every 1s already). */
   function renderClock() {
+    var d = new Date(), h = d.getHours(), suffix = '';
+    if (!state.fmt24) { suffix = h < 12 ? ' AM' : ' PM'; h = h % 12; if (h === 0) h = 12; }
+    function p2(x) { return (x < 10 ? '0' : '') + x; }
+    var txt = p2(h) + ':' + p2(d.getMinutes()) + ':' + p2(d.getSeconds()) + suffix;
     var el = $('#clock');
-    if (el) {
-      var d = new Date(), h = d.getHours(), suffix = '';
-      if (!state.fmt24) { suffix = h < 12 ? ' AM' : ' PM'; h = h % 12; if (h === 0) h = 12; }
-      function p2(x) { return (x < 10 ? '0' : '') + x; }
-      el.textContent = p2(h) + ':' + p2(d.getMinutes()) + ':' + p2(d.getSeconds()) + suffix;
-    }
+    if (el) el.textContent = txt;
+    var heroClock = $('#heroClock');
+    if (heroClock) heroClock.textContent = txt;
+    renderAnalog(d, txt);
     var s = new Date().getSeconds();
     if (s !== lastClockSec) { lastClockSec = s; if (state.tick) playTick(); }
     if (state.view === 'clock') renderWorldClock();   // live world-clock rows
+  }
+
+  /** Analog clock card (desktop right column): ticks built once, hands every
+      tick. The digital line mirrors the header clock's 12/24h preference. */
+  function renderAnalog(d, timeText) {
+    var ticks = document.getElementById('analogTicks');
+    if (ticks && !ticks.firstChild) {
+      var markup = '';
+      for (var i = 0; i < 60; i++) {
+        var major = i % 5 === 0;
+        var a = i * 6 * Math.PI / 180;
+        var inner = major ? 78 : 84;
+        var x1 = (100 + Math.sin(a) * inner).toFixed(2);
+        var y1 = (100 - Math.cos(a) * inner).toFixed(2);
+        var x2 = (100 + Math.sin(a) * 92).toFixed(2);
+        var y2 = (100 - Math.cos(a) * 92).toFixed(2);
+        markup += '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '"' +
+                  (major ? ' class="major"' : '') + '/>';
+      }
+      ticks.innerHTML = markup;
+      var zone = document.getElementById('analogZone');
+      if (zone) {
+        var tz = '';
+        try { tz = (Intl.DateTimeFormat().resolvedOptions().timeZone || '').split('/').pop(); } catch (e) {}
+        zone.textContent = (tz || 'Local').replace(/_/g, ' ');
+      }
+    }
+    var seconds = d.getSeconds() + d.getMilliseconds() / 1000;
+    var minutes = d.getMinutes() + seconds / 60;
+    var hours = (d.getHours() % 12) + minutes / 60;
+    function hand(id, deg) {
+      var e = document.getElementById(id);
+      if (e) e.setAttribute('transform', 'rotate(' + deg.toFixed(2) + ' 100 100)');
+    }
+    hand('analogHour', hours * 30);
+    hand('analogMin', minutes * 6);
+    hand('analogSec', seconds * 6);
+    var date = document.getElementById('analogDate');
+    if (date) date.textContent = d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+    var digital = document.getElementById('analogDigital');
+    if (digital && timeText) digital.textContent = timeText;
   }
 
   /** Very quiet tick — deliberately near-silent (gain 0.018 ≈ 2% volume),
@@ -2763,13 +3016,27 @@ body[data-mode="personal"] .brand-badge svg { transform: scaleX(-1); }
   }
 
   /* --------------------------- settings panel --------------------------- */
-  function openSettings()  { $('#settingsOverlay').classList.add('show'); }
+  function openSettings()  {
+    var nameInput = $('#nameInput');
+    if (nameInput) nameInput.value = state.name || '';
+    renderNameUI();
+    $('#settingsOverlay').classList.add('show');
+  }
   function closeSettings() { $('#settingsOverlay').classList.remove('show'); }
 
   /** Reflect persisted settings into the controls. */
   function renderSettings() {
     $('#fmt24Toggle').checked = state.fmt24;
     $('#tickToggle').checked = state.tick;
+    var nameInput = $('#nameInput');
+    if (nameInput) {
+      nameInput.value = state.name || '';
+      nameInput.addEventListener('input', function () {
+        state.name = this.value.trim().slice(0, 24);
+        savePrefs();
+        renderGreeting();
+      });
+    }
     document.querySelectorAll('.snd-opt').forEach(function (b) {
       b.classList.toggle('on', b.dataset.snd === state.snd);
     });
@@ -3716,7 +3983,8 @@ body[data-mode="personal"] .brand-badge svg { transform: scaleX(-1); }
         theme: state.theme, mode: state.mode, completedOpen: state.completedOpen,
         view: state.view, soundVol: state.soundVol, pushOn: state.pushOn,
         snd: state.snd, acc: state.acc, accStudy: state.accStudy,
-        accPersonal: state.accPersonal, fmt24: state.fmt24, tick: state.tick
+        accPersonal: state.accPersonal, fmt24: state.fmt24, tick: state.tick,
+        name: state.name
       }));
     } catch (e) { /* non-critical */ }
   }
@@ -3978,12 +4246,35 @@ body[data-mode="personal"] .brand-badge svg { transform: scaleX(-1); }
   function renderGreeting() {
     var h = new Date().getHours();
     var part = h < 5 ? 'evening' : h < 12 ? 'morning' : h < 17 ? 'afternoon' : 'evening';
+    var name = (state.name || '').trim();
+    var greet = 'Good ' + part + (name ? ', ' + name : '');
     var el = $('#todayLine');
     if (el) el.innerHTML =
-      '<span class="greet">Good ' + part + ', ' + esc(USER_NAME) + '</span>' +
+      '<span class="greet">' + esc(greet) + '</span>' +
       ' <span class="d">' +
       esc(new Date().toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })) +
       '</span>';
+    var heroGreet = $('#heroGreet');
+    if (heroGreet) heroGreet.textContent = greet;
+    renderNameUI();
+  }
+
+  /** Reflect the stored name in the rail avatar and the settings preview. */
+  function renderNameUI() {
+    var name = (state.name || '').trim();
+    var initial = name ? name.charAt(0).toUpperCase() : 'S';
+    var railAvatar = document.querySelector('.rail-avatar');
+    if (railAvatar) railAvatar.textContent = initial;
+    var profileAvatar = $('#profileAvatar');
+    if (profileAvatar) profileAvatar.textContent = initial;
+    var preview = $('#namePreview');
+    if (preview) {
+      var h = new Date().getHours();
+      var part = h < 5 ? 'evening' : h < 12 ? 'morning' : h < 17 ? 'afternoon' : 'evening';
+      preview.innerHTML = name
+        ? 'Preview: <b>Good ' + part + ', ' + esc(name) + '</b>'
+        : 'No name yet — the greeting just says “Good ' + part + '”.';
+    }
   }
 
   /* Quiet-lines shown (one per visit, picked at random) when the whole
