@@ -339,27 +339,60 @@ body[data-view="clock"] .calendar-panel { display: none; }
 
 /* --- World clock --- */
 .wc-row {
-  display: flex; align-items: baseline; justify-content: space-between;
+  display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
   padding: 12px 2px; border-bottom: 1px solid var(--hairline);
 }
 .wc-row:last-child { border-bottom: none; }
 .wc-city b { font-size: 15px; font-weight: 600; }
 .wc-city small { display: block; font-size: 11.5px; color: var(--text-soft); }
-.wc-time { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.wc-time { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; margin-left: auto; }
 .wc-time small { font-size: 12px; font-weight: 600; color: var(--text-soft); margin-left: 2px; }
 .wc-local { color: var(--accent); }
 
-/* --- Add / remove any timezone --- */
-.wc-add { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; }
-.wc-add select {
-  flex: 1 1 200px; min-width: 0; max-width: 100%;
-  font: 500 13.5px/1.2 inherit; font-family: inherit; color: var(--text);
-  padding: 10px 12px; border-radius: 12px; cursor: pointer;
-  border: 1px solid var(--glass-brd); background: var(--glass-bg);
+/* --- Search + add any timezone --- */
+.tz-search { position: relative; margin-bottom: 10px; }
+.tz-search-ico {
+  position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+  display: flex; color: var(--text-soft); pointer-events: none;
 }
-.wc-add select:focus { outline: none; border-color: var(--accent); }
+.tz-search input {
+  width: 100%; padding: 11px 12px 11px 36px;
+  font: 500 14px/1.3 var(--font); color: var(--text);
+  border: 1px solid var(--glass-brd); background: var(--glass-bg);
+  border-radius: 14px;
+  transition: border-color var(--t-fast), box-shadow var(--t-fast);
+}
+.tz-search input::placeholder { color: var(--text-soft); }
+.tz-search input:focus {
+  outline: none; border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-softer);
+}
+.tz-list {
+  position: absolute; z-index: 70; left: 0; right: 0; top: calc(100% + 6px);
+  max-height: 264px; overflow-y: auto; padding: 6px;
+  /* Opaque: a translucent list over the clock rows is hard to read. */
+  background: var(--surface);
+  border: 1px solid var(--glass-brd); border-radius: 16px;
+  box-shadow: var(--shadow-md);
+}
+.tz-item {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  width: 100%; border: 0; border-radius: 10px; cursor: pointer;
+  background: transparent; color: var(--text); font-family: inherit;
+  text-align: left; padding: 8px 10px;
+  transition: background var(--t-fast);
+}
+.tz-item:hover, .tz-item.active { background: var(--accent-soft); }
+.tz-item .tz-name { min-width: 0; }
+.tz-item b { display: block; font-size: 13.5px; font-weight: 600; }
+.tz-item small { display: block; font-size: 11px; color: var(--text-soft); overflow-wrap: break-word; }
+.tz-item .tz-time {
+  flex: none; font-size: 12px; font-weight: 600; color: var(--text-soft);
+  font-variant-numeric: tabular-nums;
+}
+.tz-none, .tz-hint { padding: 10px; font-size: 12.5px; color: var(--text-soft); text-align: center; }
 .wc-del {
-  margin-left: auto; flex: none; width: 26px; height: 26px;
+  flex: none; width: 26px; height: 26px;
   display: inline-flex; align-items: center; justify-content: center;
   border: 0; border-radius: 50%; cursor: pointer;
   background: var(--surface-2); color: var(--text-soft);
@@ -520,6 +553,39 @@ body::before {
   transition: background var(--t-fast), color var(--t-fast), transform var(--t-fast);
 }
 .icon-btn:hover { background: var(--surface-2); color: var(--text); }
+
+/* ===========================================================================
+   SVG ICONS
+   One sprite (#i-*) drawn with currentColor strokes, so icons inherit the
+   theme text color — dark ink on light, light ink on dark — everywhere.
+   ========================================================================= */
+.sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+svg.ico {
+  display: inline-block; flex: none; width: 1em; height: 1em;
+  stroke: currentColor; fill: none;
+  stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+  vertical-align: -0.14em;
+}
+.icon-btn svg.ico { width: 18px; height: 18px; }
+.theme-btn svg.ico { width: 17px; height: 17px; }
+.backup-btn svg.ico { width: 14px; height: 14px; margin-right: 5px; }
+.push-status svg.ico { width: 12px; height: 12px; margin-right: 2px; }
+.contact-btn svg.ico { width: 14px; height: 14px; }
+.snd-opt b svg.ico { width: 15px; height: 15px; margin-right: 5px; vertical-align: -0.18em; }
+.t-ico svg.ico { width: 19px; height: 19px; }
+.cal-day svg.ico, .dp-rem svg.ico { width: 12px; height: 12px; }
+.empty-state .ico svg { width: 38px; height: 38px; }
+.tz-search-ico svg.ico { width: 16px; height: 16px; }
+.wc-del svg.ico { width: 11px; height: 11px; }
+.day-pop-close svg.ico { width: 11px; height: 11px; }
+/* Checkbox tick: an SVG mask (not a text glyph) so it renders identically
+   in every font and stays white on the accent fill. */
+.rem-check:checked::after {
+  content: ""; width: 13px; height: 13px; animation: pop .2s ease;
+  background: currentColor;
+  -webkit-mask: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>') center / contain no-repeat;
+          mask: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>') center / contain no-repeat;
+}
 
 /* ===========================================================================
    3. HEADER
@@ -696,6 +762,7 @@ body[data-mode="personal"] .brand-badge svg { transform: scaleX(-1); }
 .search-wrap input::placeholder { color: var(--text-soft); }
 
 /* Primary "Add Reminder" button */
+.add-btn svg.ico { width: 14px; height: 14px; }
 .add-btn {
   display: inline-flex; align-items: center; gap: 7px;
   padding: 10px 20px; border: none; border-radius: var(--r-pill);
@@ -745,7 +812,7 @@ body[data-mode="personal"] .brand-badge svg { transform: scaleX(-1); }
 }
 .rem-check:hover { border-color: var(--accent); transform: scale(1.06); }
 .rem-check:checked { background: var(--accent); border-color: var(--accent); }
-.rem-check:checked::after { content: "✓"; font-weight: 800; animation: pop .2s ease; }
+
 @keyframes pop { 50% { transform: scale(1.4); } }
 
 /* Row text */
@@ -1113,6 +1180,44 @@ div.g-day:hover { transform: none; }
 <body data-mode="study">
 
 <!-- =======================================================================
+     ICON SPRITE — every UI icon is inline SVG (stroke = currentColor), so it
+     follows the theme's text color in both light and dark mode. "Emoji as
+     icons" are gone; only OS notification text still uses emoji.
+     ======================================================================= -->
+<svg class="sprite" aria-hidden="true" focusable="false">
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></symbol>
+  <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7.5"/><path d="M21 21l-4.5-4.5"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></symbol>
+  <symbol id="i-bell-off" viewBox="0 0 24 24"><path d="M13.7 21a2 2 0 0 1-3.4 0M18.6 13A17.9 17.9 0 0 1 18 8M6.3 6.3A5.9 5.9 0 0 0 6 8c0 7-3 9-3 9h14M18 8a6 6 0 0 0-9.3-5M1 1l22 22"/></symbol>
+  <symbol id="i-volume-low" viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></symbol>
+  <symbol id="i-volume-off" viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M23 9l-6 6M17 9l6 6"/></symbol>
+  <symbol id="i-broadcast" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8a6 6 0 0 1 0 8.5M7.8 16.2a6 6 0 0 1 0-8.5M19.1 4.9a10 10 0 0 1 0 14.1M4.9 19.1a10 10 0 0 1 0-14.1"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5z"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></symbol>
+  <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M8 12.5l2.7 2.7L16.5 9"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
+  <symbol id="i-repeat" viewBox="0 0 24 24"><path d="M17 1l4 4-4 4M3 11V9a4 4 0 0 1 4-4h14M7 23l-4-4 4-4M21 13v2a4 4 0 0 1-4 4H3"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19M12 2.5a15 15 0 0 1 4 9.5 15 15 0 0 1-4 9.5 15 15 0 0 1-4-9.5 15 15 0 0 1 4-9.5z"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M6 4l14 8-14 8V4z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1zM4 22v-7"/></symbol>
+  <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9zM19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></symbol>
+  <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5M9 2h6M12 2v3"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+</svg>
+
+<!-- =======================================================================
      HEADER — brand, mode toggle, theme switch
      ======================================================================= -->
 <header class="app-header">
@@ -1154,17 +1259,17 @@ div.g-day:hover { transform: none; }
     <div class="clock" id="clock" role="timer" aria-label="Current time">--:--:--</div>
 
     <!-- Light / dark toggle -->
-    <button class="icon-btn theme-btn" id="themeBtn" title="Toggle light/dark theme" aria-label="Toggle theme">🌙</button>
+    <button class="icon-btn theme-btn" id="themeBtn" title="Toggle light/dark theme" aria-label="Toggle theme"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-moon"/></svg></button>
 
     <!-- Clock page (alarms · stopwatch · timer) — desktop entry point;
          on phones the List/Calendar/Clock switcher below the header does it -->
-    <button class="icon-btn" id="clockViewBtn" title="Clock — alarms, stopwatch, timer" aria-label="Open the clock page">🕗</button>
+    <button class="icon-btn" id="clockViewBtn" title="Clock — alarms, stopwatch, timer" aria-label="Open the clock page"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-clock"/></svg></button>
 
     <!-- Focus music: loops a calm, low-key track while the app is open -->
-    <button class="icon-btn music-btn" id="musicBtn" title="Focus music" aria-label="Play focus music" aria-pressed="false">🎵</button>
+    <button class="icon-btn music-btn" id="musicBtn" title="Focus music" aria-label="Play focus music" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-music"/></svg></button>
 
     <!-- Settings (gear) → settings modal -->
-    <button class="icon-btn" id="settingsBtn" title="Settings" aria-label="Open settings">⚙️</button>
+    <button class="icon-btn" id="settingsBtn" title="Settings" aria-label="Open settings"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-gear"/></svg></button>
   </div>
 </header>
 
@@ -1195,11 +1300,11 @@ div.g-day:hover { transform: none; }
       <!-- Search within the active category -->
       <div class="search-wrap">
         <input type="search" id="searchInput" placeholder="Search reminders…" aria-label="Search reminders">
-        <span class="icon-btn" aria-hidden="true">🔍</span>
+        <span class="icon-btn" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><use href="#i-search"/></svg></span>
       </div>
 
       <!-- Add button (category defaults to active mode) -->
-      <button class="add-btn" id="addBtn">＋ Add Reminder</button>
+      <button class="add-btn" id="addBtn"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus"/></svg>Add Reminder</button>
 
       <!-- Stats line: "3 due today · 1 overdue" -->
       <p class="stats-line" id="statsLine" aria-live="polite"></p>
@@ -1218,10 +1323,10 @@ div.g-day:hover { transform: none; }
 
     <!-- Friendly empty state (rendered by JS) -->
     <div class="empty-state" id="emptyState" hidden>
-      <span class="ico" id="emptyIco">🎉</span>
+      <span class="ico" id="emptyIco"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check-circle"/></svg></span>
       <h3 id="emptyTitle">All clear!</h3>
       <p id="emptyText">No reminders here yet.</p>
-      <button class="add-btn" id="emptyAddBtn">＋ Add your first reminder</button>
+      <button class="add-btn" id="emptyAddBtn"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus"/></svg>Add your first reminder</button>
       <!-- "This week at a glance": 7-day strip with festival/reminder dots
            (rendered by renderGlance() so the empty view never feels bare). -->
       <div class="glance" id="glanceStrip" aria-label="This week at a glance"></div>
@@ -1276,11 +1381,13 @@ div.g-day:hover { transform: none; }
 
   <!-- World clock — defaults plus any timezone the user adds (rows by JS) -->
   <div class="ck-pane on" data-pane="world" id="worldPane">
-    <div class="wc-add">
-      <select id="tzSelect" aria-label="Choose a timezone to add">
-        <option value="">Add any timezone…</option>
-      </select>
-      <button type="button" class="ck-btn primary" id="tzAddBtn" style="min-width:auto; padding:11px 18px">Add</button>
+    <div class="tz-search">
+      <span class="tz-search-ico" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><use href="#i-search"/></svg></span>
+      <input type="search" id="tzSearch" placeholder="Search a city, province or country…"
+             autocomplete="off" role="combobox" aria-expanded="false"
+             aria-controls="tzList" aria-autocomplete="list"
+             aria-label="Search timezones to add">
+      <div class="tz-list" id="tzList" role="listbox" hidden></div>
     </div>
     <div id="worldRows"></div>
   </div>
@@ -1354,16 +1461,16 @@ div.g-day:hover { transform: none; }
        export (download a .json file) / import (restore from one). -->
   <div class="backup-row">
     <button type="button" class="backup-btn" id="exportBtn" title="Download all reminders as a JSON file">
-      ⬇︎ Export backup
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-download"/></svg>Export backup
     </button>
     <button type="button" class="backup-btn" id="importBtn" title="Restore reminders from a previously exported JSON file">
-      ⬆︎ Import backup
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-upload"/></svg>Import backup
     </button>
     <button type="button" class="backup-btn" id="soundBtn" title="Notification sound: loud / low / muted (remembered)">
-      🔔 Sound on
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-bell"/></svg><span id="soundBtnLabel">Sound on</span>
     </button>
     <button type="button" class="backup-btn" id="pushBtn" title="Background notifications: delivered even when Switchr is fully closed">
-      📡 Enable push
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-broadcast"/></svg><span id="pushBtnLabel">Enable push</span>
     </button>
   </div>
   <div class="push-status" id="pushStatus" hidden></div>
@@ -1382,7 +1489,7 @@ div.g-day:hover { transform: none; }
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
     <div class="modal-head">
       <h2 id="settingsTitle">Settings</h2>
-      <button class="icon-btn" id="settingsCloseBtn" aria-label="Close settings">✕</button>
+      <button class="icon-btn" id="settingsCloseBtn" aria-label="Close settings"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-close"/></svg></button>
     </div>
 
     <!-- ============ a) Reminder sound ============ -->
@@ -1390,23 +1497,23 @@ div.g-day:hover { transform: none; }
       <h3>Reminder sound</h3>
       <div class="snd-grid" id="sndGrid">
         <button type="button" class="snd-opt on" data-snd="alarm">
-          <b>⏰ Alarm ring</b><small>classic analog ring (default)</small>
+          <b><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-bell"/></svg>Alarm ring</b><small>classic analog ring (default)</small>
         </button>
         <button type="button" class="snd-opt" data-snd="chime">
-          <b>🎵 Soft chime</b><small>gentle two-note bell</small>
+          <b><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-music"/></svg>Soft chime</b><small>gentle two-note bell</small>
         </button>
         <button type="button" class="snd-opt" data-snd="beep">
-          <b>📟 Classic beep</b><small>digital watch-style beeps</small>
+          <b><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-volume-low"/></svg>Classic beep</b><small>digital watch-style beeps</small>
         </button>
         <button type="button" class="snd-opt" data-snd="custom">
-          <b>⬆︎ Your sound</b><small id="customName">upload an audio file</small>
+          <b><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-upload"/></svg>Your sound</b><small id="customName">upload an audio file</small>
         </button>
       </div>
       <div class="set-row" style="border-bottom:none; padding-bottom:0">
         <span class="set-label">Preview
           <span class="set-sub">hear it before saving</span>
         </span>
-        <button type="button" class="contact-btn" id="previewBtn">▶︎ Preview</button>
+        <button type="button" class="contact-btn" id="previewBtn"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-play"/></svg>Preview</button>
       </div>
     </section>
 
@@ -1460,11 +1567,11 @@ div.g-day:hover { transform: none; }
       <h3>Have feedback or want a feature added? Reach out</h3>
       <div class="contact-row">
         <span class="who"><b>WhatsApp</b><small>fastest reply</small></span>
-        <a class="contact-btn" id="waLink" href="#" target="_blank" rel="noopener">💬 Chat</a>
+        <a class="contact-btn" id="waLink" href="#" target="_blank" rel="noopener"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chat"/></svg>Chat</a>
       </div>
       <div class="contact-row">
         <span class="who"><b>Discord</b><small id="discordName">username</small></span>
-        <button type="button" class="contact-btn" id="copyDiscordBtn">📋 Copy</button>
+        <button type="button" class="contact-btn" id="copyDiscordBtn"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-copy"/></svg>Copy</button>
       </div>
     </section>
   </div>
@@ -1477,7 +1584,7 @@ div.g-day:hover { transform: none; }
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
     <div class="modal-head">
       <h2 id="modalTitle">Add Reminder</h2>
-      <button class="icon-btn" id="modalCloseBtn" aria-label="Close">✕</button>
+      <button class="icon-btn" id="modalCloseBtn" aria-label="Close"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-close"/></svg></button>
     </div>
 
     <form id="remForm" novalidate>
@@ -2216,10 +2323,27 @@ div.g-day:hover { transform: none; }
     return FALLBACK_ZONES.slice();
   }
 
+  /* Chrome exposes some zones under legacy ids (Asia/Calcutta, Asia/Katmandu)
+     and omits a few aliases we reference. These map them to a zone the browser
+     really has, so region keywords still resolve. */
+  var ZONE_ALIAS_FIX = {
+    'Asia/Kolkata': 'Asia/Calcutta',
+    'Asia/Kathmandu': 'Asia/Katmandu',
+    'America/Thunder_Bay': 'America/Toronto',
+    'America/Atikokan': 'America/Toronto',
+    'America/Nipigon': 'America/Toronto',
+    'America/Rainy_River': 'America/Winnipeg',
+    'UTC': 'Etc/UTC'
+  };
+
+  /* Friendlier labels for legacy ids. */
+  var CITY_DISPLAY = { 'Calcutta': 'Kolkata', 'Katmandu': 'Kathmandu' };
+
   /** "Asia/Kolkata" → "Kolkata" (display name for a zone). */
   function cityFromZone(tz) {
     var parts = tz.split('/');
-    return (parts[parts.length - 1] || tz).replace(/_/g, ' ');
+    var city = (parts[parts.length - 1] || tz).replace(/_/g, ' ');
+    return CITY_DISPLAY[city] || city;
   }
 
   /** Persist the world-clock city list. */
@@ -2228,41 +2352,200 @@ div.g-day:hover { transform: none; }
     catch (e) { /* fail-soft: the list still works this session */ }
   }
 
-  /** Fill the "add timezone" <select> once (options never change at runtime). */
-  function buildTimezoneOptions() {
-    var sel = $('#tzSelect');
-    if (!sel || sel.dataset.ready) return;
-    var now = new Date();
-    var opts = allTimezones().map(function (tz) {
-      var off = '';
-      try {
-        off = new Intl.DateTimeFormat('en', { timeZone: tz, timeZoneName: 'shortOffset' })
-                .formatToParts(now)
-                .filter(function (p) { return p.type === 'timeZoneName'; })[0].value
-                .replace('GMT', 'UTC');
-      } catch (e) { /* no offset label */ }
-      return '<option value="' + esc(tz) + '">' + esc(cityFromZone(tz)) +
-             ' — ' + esc(tz) + (off ? ' (' + esc(off) + ')' : '') + '</option>';
+  /* Extra search keywords: IANA zone ids only carry a city, so region and
+     country names are mapped to their zones here. This is what makes typing
+     "ont" surface Toronto (Ontario) or "india" surface Kolkata. */
+  var ZONE_ALIASES = {
+    ontario: ['America/Toronto', 'America/Thunder_Bay', 'America/Atikokan', 'America/Nipigon', 'America/Rainy_River'],
+    quebec: ['America/Toronto', 'America/Blanc-Sablon'],
+    'british columbia': ['America/Vancouver', 'America/Dawson_Creek', 'America/Creston', 'America/Fort_Nelson'],
+    alberta: ['America/Edmonton'],
+    manitoba: ['America/Winnipeg'],
+    saskatchewan: ['America/Regina', 'America/Swift_Current'],
+    'nova scotia': ['America/Halifax'],
+    'new brunswick': ['America/Moncton'],
+    newfoundland: ['America/St_Johns'],
+    'prince edward island': ['America/Halifax'],
+    canada: ['America/Toronto', 'America/Vancouver', 'America/Edmonton', 'America/Winnipeg', 'America/Halifax', 'America/St_Johns'],
+    usa: ['America/New_York', 'America/Chicago', 'America/Denver', 'America/Los_Angeles', 'America/Phoenix', 'America/Anchorage', 'Pacific/Honolulu'],
+    'united states': ['America/New_York', 'America/Chicago', 'America/Denver', 'America/Los_Angeles', 'America/Phoenix', 'America/Anchorage', 'Pacific/Honolulu'],
+    india: ['Asia/Kolkata'],
+    uk: ['Europe/London'],
+    england: ['Europe/London'],
+    britain: ['Europe/London'],
+    japan: ['Asia/Tokyo'],
+    china: ['Asia/Shanghai'],
+    germany: ['Europe/Berlin'],
+    france: ['Europe/Paris'],
+    spain: ['Europe/Madrid'],
+    italy: ['Europe/Rome'],
+    netherlands: ['Europe/Amsterdam'],
+    switzerland: ['Europe/Zurich'],
+    russia: ['Europe/Moscow'],
+    turkey: ['Europe/Istanbul'],
+    australia: ['Australia/Sydney', 'Australia/Melbourne', 'Australia/Brisbane', 'Australia/Perth', 'Australia/Adelaide', 'Australia/Darwin', 'Australia/Hobart'],
+    'new zealand': ['Pacific/Auckland'],
+    uae: ['Asia/Dubai'],
+    dubai: ['Asia/Dubai'],
+    singapore: ['Asia/Singapore'],
+    indonesia: ['Asia/Jakarta'],
+    thailand: ['Asia/Bangkok'],
+    philippines: ['Asia/Manila'],
+    korea: ['Asia/Seoul'],
+    pakistan: ['Asia/Karachi'],
+    bangladesh: ['Asia/Dhaka'],
+    nepal: ['Asia/Kathmandu'],
+    'sri lanka': ['Asia/Colombo'],
+    brazil: ['America/Sao_Paulo'],
+    mexico: ['America/Mexico_City'],
+    egypt: ['Africa/Cairo'],
+    nigeria: ['Africa/Lagos'],
+    kenya: ['Africa/Nairobi'],
+    'south africa': ['Africa/Johannesburg']
+  };
+
+  /** Lowercase + strip punctuation so "new york" matches America/New_York. */
+  function normZone(s) { return String(s).toLowerCase().replace(/[^a-z0-9]+/g, ''); }
+
+  var tzIndex = null;   // built once: [{ tz, city, hay }]
+  function buildTzIndex() {
+    if (tzIndex) return tzIndex;
+    var zones = allTimezones();
+    var have = {};
+    zones.forEach(function (tz) { have[tz] = true; });
+    function resolve(tz) {
+      if (have[tz]) return tz;
+      var alt = ZONE_ALIAS_FIX[tz];
+      return alt && have[alt] ? alt : null;
+    }
+    var extra = {};    // tz -> " ontario canada"
+    Object.keys(ZONE_ALIASES).forEach(function (kw) {
+      ZONE_ALIASES[kw].forEach(function (tz) {
+        var real = resolve(tz) || tz;       // keep aliases even if the id is absent
+        extra[real] = (extra[real] || '') + ' ' + kw;
+      });
     });
-    sel.insertAdjacentHTML('beforeend', opts.join(''));
-    sel.dataset.ready = '1';
+    tzIndex = zones.map(function (tz) {
+      var city = cityFromZone(tz);
+      var alias = normZone(extra[tz] || '');
+      return {
+        tz: tz, city: city, alias: alias,
+        cityKey: normZone(city), tzKey: normZone(tz),
+        hay: normZone(city + ' ' + tz + ' ' + (extra[tz] || ''))
+      };
+    });
+    return tzIndex;
   }
 
-  /** Add the picked zone (deduped) and re-render the rows. */
-  function addTimezone() {
-    var sel = $('#tzSelect');
-    var tz = sel && sel.value;
+  /** Relevance: exact region/country > city prefix > region prefix > other. */
+  function zoneScore(z, nq) {
+    if (z.alias && z.alias.split(' ').indexOf(nq) >= 0) return 0;   // "india" → Kolkata
+    if (z.cityKey.indexOf(nq) === 0) return 1;                      // city prefix
+    if (z.alias && z.alias.split(' ').some(function (a) { return a.indexOf(nq) === 0; })) return 2;
+    return 3;                                                       // substring
+  }
+
+  /** Zones matching a free-text query (city, zone id, province or country). */
+  function searchTimezones(q) {
+    var nq = normZone(q);
+    if (!nq) return [];
+    var hits = buildTzIndex()
+      .filter(function (z) { return z.hay.indexOf(nq) >= 0; })
+      .map(function (z) { return { z: z, s: zoneScore(z, nq) }; });
+    hits.sort(function (a, b) {
+      if (a.s !== b.s) return a.s - b.s;
+      return a.z.city.localeCompare(b.z.city);
+    });
+    return hits.slice(0, 60).map(function (h) { return h.z; });
+  }
+
+  /** "Asia/Kolkata" → "Kolkata · Asia/Kolkata" (label parts for results). */
+  function zoneTimeLabel(tz) {
+    try {
+      return new Date().toLocaleTimeString('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit' });
+    } catch (e) { return ''; }
+  }
+
+  /** Close the search results and reset its combobox state. */
+  function closeTzList() {
+    var list = $('#tzList'), input = $('#tzSearch');
+    if (!list) return;
+    list.hidden = true;
+    list.innerHTML = '';
+    if (input) input.setAttribute('aria-expanded', 'false');
+  }
+
+  /** Render filtered results under the search box. */
+  function renderTzList(q) {
+    var list = $('#tzList'), input = $('#tzSearch');
+    if (!list) return;
+    var hits = searchTimezones(q);
+    if (!normZone(q)) { closeTzList(); return; }
+    if (!hits.length) {
+      list.innerHTML = '<div class="tz-none">No timezone matches “' + esc(q) + '”.</div>';
+    } else {
+      list.innerHTML = hits.map(function (z, i) {
+        return '<button type="button" class="tz-item' + (i === 0 ? ' active' : '') + '" role="option"' +
+               ' data-tz="' + esc(z.tz) + '">' +
+               '<span class="tz-name"><b>' + esc(z.city) + '</b><small>' + esc(z.tz) + '</small></span>' +
+               '<span class="tz-time">' + esc(zoneTimeLabel(z.tz)) + '</span></button>';
+      }).join('');
+    }
+    list.hidden = false;
+    if (input) input.setAttribute('aria-expanded', 'true');
+  }
+
+  /** Add a zone by id (deduped) and refresh the rows. */
+  function addZone(tz) {
     if (!tz) return;
+    var input = $('#tzSearch');
     if (state.worldZones.some(function (z) { return z.tz === tz; })) {
       toast('🌍', 'Already added', cityFromZone(tz) + ' is already on your list.');
-      sel.value = '';
+      closeTzList();
       return;
     }
     state.worldZones.push({ city: cityFromZone(tz), tz: tz });
     saveWorldZones();
-    sel.value = '';
+    if (input) input.value = '';
+    closeTzList();
     renderWorldClock();
     toast('🌍', 'Timezone added', cityFromZone(tz) + ' · ' + tz);
+  }
+
+  /** Move the active (keyboard-highlighted) option in the results list. */
+  function moveTzActive(delta) {
+    var list = $('#tzList');
+    if (!list || list.hidden) return;
+    var items = Array.prototype.slice.call(list.querySelectorAll('.tz-item'));
+    if (!items.length) return;
+    var i = items.findIndex(function (el) { return el.classList.contains('active'); });
+    i = (i + delta + items.length) % items.length;
+    items.forEach(function (el, k) { el.classList.toggle('active', k === i); });
+    items[i].scrollIntoView({ block: 'nearest' });
+  }
+
+  /** Wire the combobox: filter-as-you-type, Enter/click to add, Esc to close. */
+  function wireTimezoneSearch() {
+    var input = $('#tzSearch'), list = $('#tzList');
+    if (!input || !list) return;
+    input.addEventListener('input', function () { renderTzList(input.value); });
+    input.addEventListener('focus', function () { if (input.value) renderTzList(input.value); });
+    input.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowDown') { e.preventDefault(); moveTzActive(1); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); moveTzActive(-1); }
+      else if (e.key === 'Enter') {
+        e.preventDefault();
+        var active = list.querySelector('.tz-item.active');
+        if (active) addZone(active.dataset.tz);
+      } else if (e.key === 'Escape') { closeTzList(); input.blur(); }
+    });
+    list.addEventListener('click', function (e) {
+      var item = e.target.closest('.tz-item');
+      if (item) addZone(item.dataset.tz);
+    });
+    document.addEventListener('click', function (e) {
+      if (!e.target.closest('.tz-search')) closeTzList();
+    });
   }
 
   /** Render the world-clock rows (UTC offset + Tomorrow/Yesterday flag). */
@@ -2289,7 +2572,7 @@ div.g-day:hover { transform: none; }
       return '<div class="wc-row"><span class="wc-city"><b>' + esc(z.city) + '</b><small>' + sub + '</small></span>' +
              '<span class="wc-time">' + time + '</span>' +
              '<button type="button" class="wc-del" data-del-zone="' + i + '"' +
-             ' title="Remove ' + esc(z.city) + '" aria-label="Remove ' + esc(z.city) + '">✕</button></div>';
+             ' title="Remove ' + esc(z.city) + '" aria-label="Remove ' + esc(z.city) + '">' + ico('close') + '</button></div>';
     }).join('');
   }
 
@@ -2367,7 +2650,7 @@ div.g-day:hover { transform: none; }
     var el = $('#alarmList');
     if (!el) return;
     if (!state.alarms.length) {
-      el.innerHTML = '<div class="alarm-empty">No alarms yet — add one above. ⏰</div>';
+      el.innerHTML = '<div class="alarm-empty">No alarms yet — add one above.</div>';
       return;
     }
     el.innerHTML = state.alarms.slice().sort(function (x, y) {
@@ -2384,7 +2667,7 @@ div.g-day:hover { transform: none; }
         '<span class="a-days">' + chips + '</span></span>' +
         '<span class="switch"><input type="checkbox" data-act="toggle"' + (a.on ? ' checked' : '') +
         ' aria-label="Alarm on or off"><span class="knob"></span></span>' +
-        '<button class="icon-btn" data-act="del" title="Delete alarm" aria-label="Delete alarm">🗑️</button>' +
+        '<button class="icon-btn" data-act="del" title="Delete alarm" aria-label="Delete alarm">' + ico('trash') + '</button>' +
         '</div>';
     }).join('');
   }
@@ -2532,12 +2815,8 @@ div.g-day:hover { transform: none; }
     // --- back to the reminders view we came from ---
     $('#ckBackBtn').addEventListener('click', function () { setView(lastMainView); });
 
-    // --- world clock: any timezone can be added or removed ---
-    buildTimezoneOptions();
-    $('#tzAddBtn').addEventListener('click', addTimezone);
-    $('#tzSelect').addEventListener('change', function () {
-      if (this.value) addTimezone();          // picking one adds it right away
-    });
+    // --- world clock: search + add any timezone, remove per row ---
+    wireTimezoneSearch();
     $('#worldRows').addEventListener('click', function (e) {
       var btn = e.target.closest('[data-del-zone]');
       if (!btn) return;
@@ -2573,8 +2852,9 @@ div.g-day:hover { transform: none; }
 
     // --- alarm list: delete (click) + on/off (change) ---
     $('#alarmList').addEventListener('click', function (e) {
-      var row = e.target.closest('.alarm-row');
-      if (!row || e.target.dataset.act !== 'del') return;
+      var del = e.target.closest('[data-act="del"]');
+      var row = del && del.closest('.alarm-row');
+      if (!row) return;
       state.alarms = state.alarms.filter(function (x) { return x.id !== row.dataset.id; });
       saveAlarms();
       renderAlarmList();
@@ -2672,8 +2952,11 @@ div.g-day:hover { transform: none; }
     var b = $('#pushBtn');
     if (!b) return;
     var supported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
-    if (!supported) { b.textContent = '🔕 Push unsupported'; b.disabled = true; return; }
-    b.textContent = pushEnabled() ? '📡 Push on' : '📡 Enable push';
+    if (!supported) {
+      b.innerHTML = ico('bell-off') + 'Push unsupported';
+      b.disabled = true; return;
+    }
+    b.innerHTML = ico('broadcast') + (pushEnabled() ? 'Push on' : 'Enable push');
   }
 
   /** Enable push: permission → subscribe → first sync. */
@@ -2803,9 +3086,9 @@ div.g-day:hover { transform: none; }
     fetch('/api/ping').then(function (r) { return r.json(); }).then(function (h) {
       el.hidden = false;
       var missing = ['vapid', 'secret', 'qstash'].filter(function (k) { return !h[k]; });
-      el.textContent = missing.length
-        ? '🟡 Push backend not fully configured (missing: ' + missing.join(', ') + ')'
-        : '🟢 Push backend ready — enable push to be notified even when the app is closed';
+      el.innerHTML = missing.length
+        ? ico('alert', 12) + ' Push backend not fully configured (missing: ' + missing.join(', ') + ')'
+        : ico('check-circle', 12) + ' Push backend ready — enable push to be notified even when the app is closed';
     }).catch(function () {});
   }
 
@@ -2831,6 +3114,14 @@ div.g-day:hover { transform: none; }
     return String(s).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
+  }
+
+  /** Inline SVG icon from the sprite — inherits currentColor, so it adapts
+      to light/dark themes automatically. */
+  function ico(name, size) {
+    return '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"' +
+           (size ? ' style="width:' + size + 'px;height:' + size + 'px"' : '') +
+           '><use href="#i-' + name + '"/></svg>';
   }
 
   /* ==========================================================================
@@ -2879,14 +3170,14 @@ div.g-day:hover { transform: none; }
           '<div class="rem-meta">' +
             '<span class="tag tag-cat">' + esc(r.category) + '</span>' +
             '<span class="tag tag-pri ' + r.priority + '">' + r.priority + '</span>' +
-            '<span>📅 ' + fmtDate(r.date) + ' · ' + fmtTime(r.time) + '</span>' +
+            '<span>' + ico('calendar', 12) + ' ' + fmtDate(r.date) + ' · ' + fmtTime(r.time) + '</span>' +
             '<span class="countdown" data-countdown="' + r.id + '">' + esc(countdown(r)) + '</span>' +
-            (r.repeat && r.repeat !== 'none' ? '<span class="tag tag-repeat">🔁 ' + r.repeat + '</span>' : '') +
+            (r.repeat && r.repeat !== 'none' ? '<span class="tag tag-repeat">' + ico('repeat', 11) + ' ' + r.repeat + '</span>' : '') +
           '</div>' +
         '</div>' +
         '<div class="rem-actions">' +
-          '<button class="icon-btn" data-action="edit" title="Edit" aria-label="Edit reminder">✏️</button>' +
-          '<button class="icon-btn" data-action="delete" title="Delete" aria-label="Delete reminder">🗑️</button>' +
+          '<button class="icon-btn" data-action="edit" title="Edit" aria-label="Edit reminder">' + ico('edit') + '</button>' +
+          '<button class="icon-btn" data-action="delete" title="Delete" aria-label="Delete reminder">' + ico('trash') + '</button>' +
         '</div>' +
       '</li>';
     }).join('');
@@ -2921,11 +3212,11 @@ div.g-day:hover { transform: none; }
           '<div class="rem-title">' + esc(r.title) + '</div>' +
           '<div class="rem-meta">' +
             '<span class="tag tag-cat">' + esc(r.category) + '</span>' +
-            '<span>📅 ' + fmtDate(r.date) + ' · ' + fmtTime(r.time) + '</span>' +
+            '<span>' + ico('calendar', 12) + ' ' + fmtDate(r.date) + ' · ' + fmtTime(r.time) + '</span>' +
           '</div>' +
         '</div>' +
         '<div class="rem-actions">' +
-          '<button class="icon-btn" data-action="delete" title="Delete" aria-label="Delete reminder">🗑️</button>' +
+          '<button class="icon-btn" data-action="delete" title="Delete" aria-label="Delete reminder">' + ico('trash') + '</button>' +
         '</div>' +
       '</li>';
     }).join('');
@@ -2940,7 +3231,7 @@ div.g-day:hover { transform: none; }
     var empty = $('#emptyState');
     if (empty.hidden) return;
     var searching = state.query.length > 0;
-    $('#emptyIco').textContent   = searching ? '🔍' : '🎉';
+    $('#emptyIco').innerHTML     = searching ? ico('search', 38) : ico('check-circle', 38);
     $('#emptyTitle').textContent = searching ? 'No matches' : 'All clear!';
     $('#emptyText').textContent  = searching
       ? 'Nothing in ' + state.mode + ' matches "' + state.query + '".'
@@ -3045,7 +3336,8 @@ div.g-day:hover { transform: none; }
     var parts = [];
     if (dueToday) parts.push('<b>' + dueToday + '</b> due today');
     if (overdue)  parts.push('<span class="overdue">' + overdue + ' overdue</span>');
-    $('#statsLine').innerHTML = parts.length ? parts.join(' · ') : 'You\'re all caught up ✨';
+    $('#statsLine').innerHTML = parts.length ? parts.join(' · ')
+      : 'You\'re all caught up ' + ico('sparkle', 13);
   }
 
 /* ------------------------- festivals (offline) ----------------------- */
@@ -3190,14 +3482,14 @@ div.g-day:hover { transform: none; }
     var h = '<div class="day-pop-head">' +
               '<span class="d">' + esc(md) + '</span>' +
               '<span class="w">' + esc(dowName + ' · ' + d.getFullYear()) + esc(tag) + '</span>' +
-              '<button class="day-pop-close" data-pop="close" aria-label="Close">✕</button>' +
+              '<button class="day-pop-close" data-pop="close" aria-label="Close">' + ico('close') + '</button>' +
             '</div>';
 
     if (fests.length) {
       h += '<div class="day-pop-sec"><h5>Festival · Holiday</h5>';
       fests.forEach(function (f) {
         h += '<div class="dp-fest">' +
-               '<span class="fi">' + (f.type === 'national' ? '🇮🇳' : '🪔') + '</span>' +
+               '<span class="fi">' + ico(f.type === 'national' ? 'flag' : 'sparkle', 16) + '</span>' +
                '<div><span class="fn">' + esc(f.name) + '</span>' +
                '<span class="ft' + (f.type === 'national' ? ' national' : '') + '">' + f.type + '</span>' +
                '<div class="fd">' + esc(f.desc) + '</div></div>' +
@@ -3218,7 +3510,7 @@ div.g-day:hover { transform: none; }
     }
 
     if (!fests.length && !rems.length) {
-      h += '<div class="dp-empty">Nothing on this day — clear skies. 🌤</div>';
+      h += '<div class="dp-empty">Nothing on this day — clear skies.</div>';
     }
 
     pop.innerHTML = h;
@@ -3350,7 +3642,7 @@ div.g-day:hover { transform: none; }
   function setTheme(theme) {
     state.theme = theme;
     document.documentElement.dataset.theme = theme;
-    $('#themeBtn').textContent = theme === 'dark' ? '☀️' : '🌙';
+    $('#themeBtn').innerHTML = ico(theme === 'dark' ? 'sun' : 'moon');
     // Keep the browser UI (address bar, status bar) tinted to match the theme.
     var meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute('content', theme === 'dark' ? '#0b0d13' : '#f4f6fc');
@@ -3490,9 +3782,9 @@ div.g-day:hover { transform: none; }
   function renderSoundBtn() {
     var b = $('#soundBtn');
     if (!b) return;
-    b.textContent = state.soundVol === 1 ? '🔔 Sound on'
-                  : state.soundVol === 0.5 ? '🔉 Sound low'
-                  : '🔕 Muted';
+    b.innerHTML = state.soundVol === 1 ? ico('bell') + 'Sound on'
+                : state.soundVol === 0.5 ? ico('volume-low') + 'Sound low'
+                : ico('volume-off') + 'Muted';
   }
 
   /* ------------------- missed reminders while hidden ------------------ */
@@ -3539,15 +3831,25 @@ div.g-day:hover { transform: none; }
   /* ----------------------------- toasts ------------------------------ */
 
   /** Show an in-app toast. opts: { timeout, onClose } */
-  function toast(ico, title, body, timeout) {
+  /* Emoji passed by older toast(...) calls → sprite names, so every toast
+     icon is an SVG too (the call sites need no change). */
+  var TOAST_ICONS = {
+    '✅': 'check', '⚠️': 'alert', '📋': 'copy', '🌍': 'globe', '🚫': 'alert',
+    '📡': 'broadcast', '🔕': 'bell-off', '⏱️': 'timer', '✏️': 'edit',
+    '📦': 'download', '📥': 'download', '🗑️': 'trash', '🎵': 'music',
+    '⏰': 'bell', '🔔': 'bell'
+  };
+
+  function toast(icon, title, body, timeout) {
     var region = $('#toastRegion');
     var el = document.createElement('div');
     el.className = 'toast';
+    var iconName = TOAST_ICONS[icon];
     el.innerHTML =
-      '<span class="t-ico" aria-hidden="true">' + ico + '</span>' +
+      '<span class="t-ico" aria-hidden="true">' + (iconName ? ico(iconName) : icon) + '</span>' +
       '<div><div class="t-title">' + esc(title) + '</div>' +
       (body ? '<div class="t-body">' + esc(body) + '</div>' : '') + '</div>' +
-      '<button class="icon-btn t-close" aria-label="Dismiss">✕</button>';
+      '<button class="icon-btn t-close" aria-label="Dismiss">' + ico('close') + '</button>';
 
     function dismiss() {
       el.classList.add('leaving');
@@ -3973,7 +4275,7 @@ div.g-day:hover { transform: none; }
     function renderMusic() {
       var playing = !audio.paused;
       btn.classList.toggle('playing', playing);
-      btn.textContent = playing ? '⏸' : '🎵';
+      btn.innerHTML = ico(playing ? 'pause' : 'music');
       btn.setAttribute('aria-pressed', String(playing));
       btn.setAttribute('aria-label', playing ? 'Pause focus music' : 'Play focus music');
       btn.title = playing ? 'Pause focus music' : 'Play focus music';
