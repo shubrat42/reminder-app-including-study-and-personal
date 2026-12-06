@@ -16,7 +16,7 @@
                     theme by setTheme() in the script below
   ============================================================================
 -->
-<meta name="theme-color" content="#f4f6fc">
+<meta name="theme-color" content="#8fd4ef">
 <link rel="manifest" href="manifest.json">
 <!-- iOS home-screen support (Safari reads these instead of the manifest) -->
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -56,8 +56,10 @@
 (function () {
   try {
     var prefs = JSON.parse(localStorage.getItem('remindly.prefs.v1') || '{}');
+    /* First visit: desktop opens the dark dashboard, phones open the light
+       blue hero — the two reference designs. An explicit saved choice wins. */
     var theme = prefs.theme ||
-      (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      (window.innerWidth >= 900 ? 'dark' : 'light');
     document.documentElement.dataset.theme = theme;
   } catch (e) { /* default light theme applies */ }
 })();
@@ -84,7 +86,16 @@
   --shadow-lg: 0 24px 70px rgba(17,24,39,.28);
 
   /* Layout */
-  --max-w: 1060px;
+  --max-w: 1460px;
+
+  /* 2026 dashboard skin — shell/card surfaces + the lime highlight that
+     marks "today" and progress. Accents still come from --accent (Study
+     blue / Personal orange), so the mode + custom-accent features keep
+     working; --hi is purely decorative emphasis. */
+  --hi: #c9f05f;
+  --hi-ink: #161a08;
+  --hairline: rgba(20, 26, 15, .09);
+  --hero-ink: #082436;
 
   /* Motion — springy, like iOS view transitions */
   --t-fast: .16s ease;
@@ -94,25 +105,29 @@
      and toasts all read these, so the material is defined in one place.
      --glass-sheen is a subtle top-to-bottom highlight that gives panes their
      specular "glass edge"; themes override it (none needed if empty). */
-  --glass-bg:  rgba(255,255,255,.66);
-  --glass-brd: rgba(255,255,255,.70);
+  --glass-bg:  rgba(255,255,255,.78);
+  --glass-brd: rgba(30,40,20,.08);
   --glass-blur: saturate(180%) blur(22px);
-  --glass-sheen: linear-gradient(180deg, rgba(255,255,255,.55), rgba(255,255,255,0) 42%);
+  --glass-sheen: linear-gradient(180deg, rgba(255,255,255,.9), rgba(255,255,255,.55) 42%);
 }
 
 /* ---------- Light theme (default) ---------- */
 :root, [data-theme="light"] {
-  --bg:          #eef1f8;   /* base color behind the wash */
-  /* Airy sky wash with subtle blue/orange glow blobs (painted by body::before) */
+  --bg:          #e6e9e0;   /* page around the app shell */
+  --shell:       #f6f8f0;   /* the rounded app plate */
+  --card:        #ffffff;   /* dashboard cards */
+  --card-2:      #eef1e6;   /* muted wells, chart bars */
+  --rail:        #ecefe3;   /* left icon rail */
+  --sheet:       #ffffff;   /* mobile bottom sheet */
   --bg-wash:
-    radial-gradient(1100px 520px at 85% -10%, rgba(255,149,0,.16), transparent 60%),
-    radial-gradient(900px 520px at -12% 12%,  rgba(0,122,255,.13), transparent 55%),
-    linear-gradient(180deg, #f4f6fc 0%, #edf1f9 55%, #eef2f8 100%);
+    radial-gradient(900px 500px at 10% -10%, rgba(201,240,95,.22), transparent 60%),
+    radial-gradient(1000px 600px at 100% 0%, rgba(0,122,255,.10), transparent 55%),
+    linear-gradient(180deg, #edf0e6 0%, #e6e9e0 100%);
   --surface:     #ffffff;   /* solid surface: modal, toasts, toggle thumb */
-  --surface-2:   rgba(120,122,132,.10);  /* wells (search, inputs, hover) */
-  --text:        #1c1c1e;   /* iOS label */
-  --text-soft:   #7c7f87;   /* iOS secondaryLabel */
-  --border:      rgba(60,60,67,.10);   /* iOS separator */
+  --surface-2:   rgba(30,40,20,.06);  /* wells (search, inputs, hover) */
+  --text:        #171a10;   /* iOS label */
+  --text-soft:   #6f7466;   /* iOS secondaryLabel */
+  --border:      rgba(30,40,20,.10);   /* iOS separator */
   --success:     #34c759;   /* iOS green */
   --danger:      #ff3b30;   /* iOS red */
   --danger-soft: rgba(255,59,48,.10);
@@ -135,19 +150,25 @@
 
 /* ---------- Dark theme ---------- */
 [data-theme="dark"] {
-  --bg:          #0a0b10;
+  --bg:          #090b06;
+  --shell:       #171910;   /* the dark plate from the reference */
+  --card:        #21231a;
+  --card-2:      #2b2e21;
+  --rail:        #1e2016;
+  --sheet:       #1b1d14;
   --bg-wash:
-    /* Glows are STRONGER in dark: frosted panes need color behind them to
-       read as glass — over a near-black page they'd look like flat gray. */
-    radial-gradient(1100px 520px at 85% -10%, rgba(255,159,10,.17), transparent 60%),
-    radial-gradient(900px 560px at -12% 10%,  rgba(10,132,255,.24), transparent 58%),
-    radial-gradient(1200px 720px at 50% 115%, rgba(94,92,230,.16), transparent 62%),
-    linear-gradient(180deg, #14161f 0%, #0b0d13 50%, #0a0b10 100%);
-  --surface:     #2a2d3a;
-  --surface-2:   rgba(120,122,132,.18);
-  --text:        #f5f5f7;
-  --text-soft:   #a1a1aa;
-  --border:      rgba(255,255,255,.13);
+    radial-gradient(900px 500px at 8% -10%, rgba(201,240,95,.10), transparent 60%),
+    radial-gradient(1000px 620px at 100% 0%, rgba(70,92,255,.12), transparent 58%),
+    linear-gradient(180deg, #101208 0%, #090b06 100%);
+  --surface:     #24271b;
+  --surface-2:   rgba(255,255,255,.06);
+  --text:        #f2f4e9;
+  --text-soft:   #9a9d8b;
+  --border:      rgba(255,255,255,.09);
+  --hairline:    rgba(255,255,255,.08);
+  --hi:          #cdf564;
+  --hi-ink:      #161a08;
+  --hero-ink:    #eef6ff;
   /* Festival purple pops brighter against the dark wash */
   --festival:    #c084fc;
   --festival-strong: #d8b4fe;
@@ -161,10 +182,10 @@
 
   /* Glass recolors for dark: lifted pane (not pitch black), brighter
      hairline, gentler saturation, thin light sheen along the top edge. */
-  --glass-bg:  rgba(30,32,42,.58);
-  --glass-brd: rgba(255,255,255,.14);
+  --glass-bg:  rgba(33,35,26,.72);
+  --glass-brd: rgba(255,255,255,.09);
   --glass-blur: saturate(150%) blur(24px);
-  --glass-sheen: linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,0) 38%);
+  --glass-sheen: linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,0) 38%);
 }
 
 /* Dark-mode Personal accent: iOS dark-mode orange */
@@ -1170,6 +1191,511 @@ div.g-day:hover { transform: none; }
   .field-row, .field-row-3 { grid-template-columns: 1fr 1fr; }
   .field-row-3 .field:last-child { grid-column: span 2; }
 }
+
+/* ===========================================================================
+   13. 2026 DASHBOARD SKIN
+   Restyles the existing components into the two reference layouts:
+     · desktop → dark rounded shell, icon rail, lime highlights, blue
+                 calendar card, data cards above the reminder list
+     · phone   → light blue hero (week strip + day metric) with a white
+                 sheet and floating bottom nav
+   All earlier rules stay as the base; these win by source order.
+   ========================================================================= */
+
+/* ------------------------------- page -------------------------------- */
+body {
+  padding: 22px;
+  background: var(--bg);
+}
+body::before {
+  background: var(--bg-wash);
+  opacity: .9;
+}
+.app {
+  max-width: var(--max-w);
+  margin: 0 auto;
+  min-height: calc(100vh - 44px);
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  background: var(--shell);
+  border-radius: 34px;
+  padding: 12px;
+  box-shadow: 0 30px 90px rgba(10, 20, 8, .28), 0 2px 0 rgba(255,255,255,.06) inset;
+}
+.app-body {
+  min-width: 0;
+  padding: 22px 26px 4px;
+  display: flex;
+  flex-direction: column;
+}
+
+/* -------------------------------- rail ------------------------------- */
+.rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 10px;
+  background: var(--rail);
+  border-radius: 26px;
+  position: sticky;
+  top: 12px;
+  align-self: start;
+  min-height: calc(100vh - 68px);
+  max-height: calc(100vh - 24px);
+}
+.rail-brand { width: 30px; line-height: 0; margin-bottom: 12px; }
+.rail-brand svg { width: 100%; height: auto; display: block; }
+.rail-brand .logo-blue { fill: #1f8fff; }
+.rail-brand .logo-orange { fill: #c9f05f; }
+body[data-mode="personal"] .rail-brand svg,
+body[data-mode="personal"] .brand-badge svg { transform: scaleX(-1); }
+.rail-nav { display: flex; flex-direction: column; gap: 10px; }
+.rail-btn { width: 44px; height: 44px; border-radius: 50%; }
+.rail .view-tab {
+  width: 44px; height: 44px; padding: 0; font-size: 0;
+  display: grid; place-items: center; border-radius: 50%;
+  background: var(--card-2); color: var(--text-soft); border: 0;
+  transition: background var(--t-fast), color var(--t-fast), transform var(--t-fast);
+}
+.rail .view-tab svg.ico { width: 19px; height: 19px; }
+.rail .view-tab:hover { color: var(--text); background: var(--border); }
+.rail .view-tab.on {
+  background: var(--hi); color: var(--hi-ink);
+  box-shadow: 0 8px 20px rgba(0,0,0,.22);
+}
+.rail-spacer { flex: 1; min-height: 20px; }
+.rail-avatar {
+  width: 40px; height: 40px; border-radius: 50%;
+  display: grid; place-items: center;
+  font-size: 13px; font-weight: 700;
+  color: var(--hi-ink);
+  background: linear-gradient(160deg, #e8f9b4, var(--hi));
+  box-shadow: 0 0 0 3px var(--card-2);
+}
+
+/* ------------------------------ header ------------------------------- */
+.app-header {
+  position: static;
+  background: none;
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+  border: 0; box-shadow: none;
+  padding: 4px 4px 18px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.brand { margin-right: 0; min-width: 0; }
+.brand-badge { display: none; }
+.brand-txt { min-width: 0; }
+.brand h1 { display: none; }
+.brand small {
+  display: block; font-size: 12px; color: var(--text-soft);
+  white-space: normal; overflow: visible;
+}
+.brand small .greet {
+  display: block; font-size: 22px; font-weight: 700;
+  letter-spacing: -.025em; line-height: 1.25; color: var(--text);
+}
+.brand small .d { font-size: 12.5px; font-weight: 500; color: var(--text-soft); }
+.brand-sub { display: block; font-size: 12.5px; color: var(--text-soft); margin-top: 1px; }
+
+.mode-toggle { margin-left: auto; background: var(--card-2); border: 1px solid var(--border); }
+.mode-thumb { background: var(--card); }
+.top-actions { display: flex; align-items: center; gap: 8px; flex: none; }
+.top-actions .icon-btn {
+  width: 38px; height: 38px; border-radius: 50%;
+  background: var(--card); color: var(--text-soft);
+  border: 1px solid var(--border);
+}
+.top-actions .icon-btn:hover { color: var(--text); border-color: var(--text-soft); }
+.top-actions .icon-btn svg.ico { width: 16px; height: 16px; }
+.top-actions .music-btn.playing { background: var(--accent-soft); color: var(--accent); }
+.clock { background: transparent; border-color: var(--border); font-size: 12.5px; color: var(--text-soft); }
+.hero-cal-btn, .week-strip, .hero-metric { display: none; }
+
+.add-btn {
+  height: 42px; padding: 0 18px; border-radius: 999px;
+  background: var(--accent); color: #fff;
+  font-size: 13px; font-weight: 600; gap: 7px;
+  box-shadow: 0 8px 22px var(--accent-soft);
+}
+.add-btn svg.ico { width: 15px; height: 15px; }
+.add-btn:hover { background: var(--accent-strong); transform: translateY(-1px); }
+.add-label { display: inline; }
+
+/* --------------------------- layout / cards -------------------------- */
+.main {
+  max-width: none; margin: 0; padding: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 366px;
+  gap: 16px;
+  align-items: start;
+}
+.main > .card { min-width: 0; }
+.dash { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.card {
+  background: var(--card);
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  box-shadow: none;
+}
+
+/* overview */
+.overview { padding: 20px 22px 18px; }
+.ov-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.ov-head h2 { font-size: 15px; font-weight: 600; letter-spacing: -.01em; }
+.ov-date { margin-left: 6px; font-size: 12.5px; font-weight: 500; color: var(--text-soft); }
+.ov-chip {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 5px 11px; border-radius: 999px;
+  background: var(--card-2); border: 1px solid var(--border);
+  font-size: 11.5px; font-weight: 500; color: var(--text);
+}
+.ov-chip i { width: 7px; height: 7px; border-radius: 50%; background: var(--hi); }
+.ov-metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.ov-metric { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.ov-metric .k { font-size: 11.5px; color: var(--text-soft); }
+.ov-metric b { font-size: 34px; font-weight: 800; letter-spacing: -.045em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.ov-metric .u { font-size: 11px; color: var(--text-soft); opacity: .85; }
+.ov-chart { display: flex; align-items: flex-end; gap: 6px; height: 94px; margin-top: 14px; }
+.wk-bar { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 6px; }
+.wk-bar i { display: block; width: 100%; max-width: 46px; border-radius: 8px 8px 5px 5px; background: var(--card-2); }
+.wk-bar.today i { background: var(--hi); }
+.wk-bar > span { font-size: 9.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--text-soft); }
+
+/* ring + week bar */
+.dash-row { display: grid; grid-template-columns: 1.05fr 1fr; gap: 16px; }
+.ring-card { padding: 18px 20px; display: flex; align-items: center; gap: 18px; }
+.ring-wrap { position: relative; width: 100px; height: 100px; flex: none; }
+.ring-wrap svg { width: 100%; height: 100%; transform: rotate(-90deg); display: block; }
+.ring-bg { fill: none; stroke: var(--card-2); stroke-width: 10; }
+.ring-arc {
+  fill: none; stroke: var(--hi); stroke-width: 10; stroke-linecap: round;
+  stroke-dasharray: 314.16; stroke-dashoffset: 314.16;
+  transition: stroke-dashoffset .5s cubic-bezier(.32,.72,.28,1);
+}
+.ring-mid { position: absolute; inset: 0; display: grid; place-items: center; font-size: 21px; font-weight: 800; letter-spacing: -.03em; }
+.ring-copy { min-width: 0; }
+.ring-copy h3 { font-size: 14px; font-weight: 600; }
+.ring-copy p { font-size: 12px; color: var(--text-soft); line-height: 1.45; margin: 3px 0 9px; }
+.ring-foot { display: inline-block; padding: 4px 10px; border-radius: 999px; background: var(--card-2); font-size: 11px; font-weight: 600; color: var(--text-soft); }
+.progress-card { padding: 18px 20px; display: flex; flex-direction: column; justify-content: center; gap: 6px; }
+.pc-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.pc-head h3 { font-size: 14px; font-weight: 600; }
+.pc-head span { font-size: 20px; font-weight: 800; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.pc-sub { font-size: 12px; color: var(--text-soft); }
+.bar { height: 10px; margin-top: 8px; border-radius: 999px; background: var(--card-2); overflow: hidden; }
+.bar i { display: block; height: 100%; width: 0; border-radius: inherit; background: var(--hi); transition: width .5s cubic-bezier(.32,.72,.28,1); }
+.pc-ends { display: flex; justify-content: space-between; font-size: 10.5px; font-weight: 600; color: var(--text-soft); }
+
+/* ------------------------------- list -------------------------------- */
+.list-panel { padding: 6px 6px 10px; }
+.list-panel-head {
+  padding: 16px 16px 8px;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 8px 12px;
+}
+.list-panel-head h2 { font-size: 17px; font-weight: 700; letter-spacing: -.02em; margin: 0; }
+.search-wrap { max-width: 236px; flex: none; }
+.search-wrap input {
+  padding: 9px 34px 9px 13px;
+  background: var(--card-2); border: 1px solid transparent;
+  font-size: 12.5px;
+}
+.search-wrap input:focus { border-color: var(--accent); background: var(--card); }
+.stats-line { grid-column: 1 / -1; font-size: 12px; }
+.reminder-list { padding: 4px 8px 6px; display: flex; flex-direction: column; gap: 6px; }
+.reminder-item {
+  display: grid;
+  grid-template-columns: 56px 26px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 10px;
+  padding: 12px 12px 12px 8px;
+  border-radius: 16px;
+  border: 1px solid transparent;
+  position: relative;
+}
+.reminder-item + .reminder-item { border-top: 1px solid transparent; }
+.reminder-item:hover { background: var(--card-2); }
+.reminder-item.overdue { background: var(--danger-soft); }
+.reminder-item.overdue::before { left: 0; top: 12px; bottom: 12px; width: 3px; }
+.rem-time {
+  font-size: 11.5px; font-weight: 600; color: var(--text-soft);
+  text-align: right; padding-top: 5px; white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.rem-check { width: 22px; height: 22px; margin-top: 3px; }
+.rem-title { font-size: 14.5px; }
+.rem-meta { margin-top: 5px; font-size: 11.5px; }
+.rem-actions { margin-left: 0; align-self: center; }
+
+/* ----------------------------- calendar ------------------------------ */
+.cal-panel {
+  padding: 20px 18px;
+  border: 0;
+  color: #fff;
+  background:
+    radial-gradient(120% 90% at 100% 0%, rgba(255,255,255,.22), transparent 55%),
+    linear-gradient(165deg, var(--accent) 0%, var(--accent-strong) 100%);
+  box-shadow: 0 22px 54px var(--accent-soft);
+}
+.cal-head { margin-bottom: 10px; }
+.cal-head h3 { color: rgba(255,255,255,.72); }
+.cal-badge {
+  margin-left: auto; padding: 3px 9px; border-radius: 999px;
+  background: rgba(255,255,255,.16); font-size: 10px; font-weight: 700;
+  letter-spacing: .05em; text-transform: uppercase; color: rgba(255,255,255,.85);
+}
+.cal-nav { gap: 6px; margin-bottom: 12px; }
+.cal-nav h4 { order: -1; flex: 1; min-width: 0; text-align: left; font-size: 16.5px; color: #fff; }
+.cal-nav .spacer { display: none; }
+.cal-nav .icon-btn.sm { background: rgba(255,255,255,.16); color: #fff; }
+.cal-nav .icon-btn.sm:hover { background: rgba(255,255,255,.26); }
+.cal-today-btn { background: rgba(255,255,255,.9); color: #17223d; }
+.cal-grid { gap: 2px; }
+.cal-dow { color: rgba(255,255,255,.6); }
+.cal-day { color: #fff; }
+.cal-day:hover { background: rgba(255,255,255,.14); }
+.cal-day.dim { opacity: .32; }
+.cal-day.today .num { background: var(--hi); color: var(--hi-ink); width: 26px; height: 26px; font-weight: 800; }
+.cal-day.selected { border-color: rgba(255,255,255,.9); background: rgba(255,255,255,.16); }
+.cal-day.festival { border-color: rgba(255,255,255,.55); }
+.cal-day.festival .num { color: #fff; }
+.cal-day .dots i { background: rgba(255,255,255,.9); }
+.cal-day .dots i.done { background: rgba(255,255,255,.45); }
+.cal-day .dots i.overdue { background: #ffd6d2; }
+.cal-day .dots i.fest { background: var(--hi); }
+.cal-legend { color: rgba(255,255,255,.75); }
+.cal-legend .l1 i { background: #fff; }
+.cal-legend .l2 i { background: #ffd6d2; }
+.cal-legend .l3 i { background: rgba(255,255,255,.45); opacity: 1; }
+.cal-legend .l4 i { background: var(--hi); }
+.day-pop { color: var(--text); }
+
+/* ------------------------------ footer ------------------------------- */
+.app-footer {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 10px;
+  text-align: left; padding: 16px 4px 4px; font-size: 11.5px;
+}
+.backup-row { margin: 0 0 0 auto; }
+.push-status { flex-basis: 100%; margin-top: 0; }
+
+/* =========================== phone layout ============================ */
+@media (max-width: 899px) {
+  body { padding: 0; background: var(--bg); }
+  body::before { display: none; }
+  .app {
+    display: block; max-width: none; min-height: 100vh;
+    padding: 0; border-radius: 0; background: transparent; box-shadow: none;
+  }
+  .rail { display: none; }
+  .app-body { display: block; padding: 0; }
+
+  /* hero */
+  .app-header {
+    display: flex; flex-wrap: wrap; align-items: flex-start;
+    row-gap: 0; gap: 0;
+    padding: calc(16px + env(safe-area-inset-top)) 20px 68px;
+    color: var(--hero-ink);
+    background:
+      radial-gradient(120% 90% at 80% -30%, rgba(255,255,255,.5), transparent 60%),
+      linear-gradient(178deg, #5db9e8 0%, #7fcff1 45%, #a6e3f6 100%);
+    border: 0;
+  }
+  [data-theme="dark"] .app-header {
+    background:
+      radial-gradient(120% 90% at 80% -30%, rgba(96,150,255,.35), transparent 60%),
+      linear-gradient(178deg, #0b2237 0%, #103450 50%, #154a66 100%);
+  }
+  .app-header {
+    --hero-glass: rgba(255,255,255,.34);
+    --hero-line: rgba(255,255,255,.55);
+    --hero-muted: rgba(8,36,54,.62);
+  }
+  [data-theme="dark"] .app-header {
+    --hero-glass: rgba(255,255,255,.10);
+    --hero-line: rgba(255,255,255,.20);
+    --hero-muted: rgba(235,246,255,.66);
+  }
+
+  .brand { order: 1; flex: 1; display: flex; align-items: center; gap: 9px; min-width: 0; margin: 0; }
+  .brand-badge { display: block; width: 27px; margin-top: 2px; }
+  .brand h1 {
+    display: block; font-size: 20px; font-weight: 700;
+    letter-spacing: -.025em; line-height: 1.2; color: inherit;
+  }
+  .brand h1 .wm { display: none; }
+  .brand h1 .screen-title { display: inline; }
+  .brand small, .brand-sub { display: none; }
+
+  .top-actions { order: 2; margin: 0; gap: 7px; }
+  .top-actions .icon-btn, .top-actions .hero-cal-btn {
+    width: 38px; height: 38px; border-radius: 50%;
+    background: var(--hero-glass); border: 1px solid var(--hero-line);
+    color: var(--hero-ink); display: grid; place-items: center;
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  }
+  .top-actions .icon-btn svg.ico, .top-actions .hero-cal-btn svg.ico { width: 16px; height: 16px; }
+  .hero-cal-btn, .hero-cal-btn.on { box-shadow: none; font-size: 0; }
+  .clock { display: none; }
+
+  .week-strip { order: 3; display: flex; width: 100%; gap: 2px; margin-top: 18px; }
+  .ws-day {
+    flex: 1 1 0; min-width: 0; border: 0; background: none; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; gap: 5px;
+    padding: 7px 0 8px; border-radius: 15px;
+    font-family: inherit; color: var(--hero-ink);
+    -webkit-tap-highlight-color: transparent;
+    transition: background var(--t-fast);
+  }
+  .ws-day .wd { font-size: 9.5px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--hero-muted); }
+  .ws-day .wn { font-size: 16.5px; font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .ws-day.today {
+    background: rgba(255,255,255,.5);
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.75);
+    -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  }
+  [data-theme="dark"] .ws-day.today { background: rgba(255,255,255,.14); }
+  .ws-day .wdots { display: flex; gap: 3px; height: 5px; align-items: center; }
+  .ws-day .wdots i { display: block; width: 4px; height: 4px; border-radius: 50%; background: var(--hero-ink); opacity: .5; }
+  .ws-day .wdots i.done { opacity: .22; }
+  .ws-day .wdots i.fest { background: #a855f7; opacity: 1; }
+
+  .hero-metric { order: 4; display: block; width: 100%; margin-top: 16px; }
+  .hero-date { font-size: 12.5px; font-weight: 500; color: var(--hero-muted); }
+  .hero-big {
+    display: flex; align-items: baseline; gap: 7px;
+    font-size: 52px; font-weight: 700; letter-spacing: -.045em; line-height: 1.02;
+    margin-top: 1px; font-variant-numeric: tabular-nums;
+  }
+  .hero-big .hero-unit { font-size: 14px; font-weight: 600; letter-spacing: 0; color: var(--hero-muted); }
+  .hero-sub { font-size: 12.5px; color: var(--hero-muted); margin-top: 6px; }
+
+  .mode-toggle {
+    order: 5; margin: 16px 0 0;
+    background: var(--hero-glass); border: 1px solid var(--hero-line);
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  }
+  .mode-btn { color: var(--hero-muted); font-size: 12.5px; padding: 6px 14px; }
+  .mode-btn.active { color: #0b2334; }
+  .mode-thumb { background: rgba(255,255,255,.9); }
+  [data-theme="dark"] .mode-btn.active { color: #0b2334; }
+
+  /* floating nav + add */
+  .view-switch {
+    display: flex; position: fixed; z-index: 80;
+    left: 50%; transform: translateX(-50%);
+    bottom: calc(16px + env(safe-area-inset-bottom));
+    padding: 0; margin: 0; width: auto; justify-content: center;
+  }
+  .view-tabs {
+    display: flex; gap: 4px; padding: 6px; border-radius: 999px;
+    background: rgba(20,27,18,.86); width: auto;
+    -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
+    box-shadow: 0 14px 34px rgba(0,0,0,.28);
+  }
+  .view-tab {
+    width: 46px; height: 44px; padding: 0; font-size: 0;
+    display: grid; place-items: center; border-radius: 999px;
+    color: rgba(255,255,255,.55);
+  }
+  .view-tab svg.ico { width: 19px; height: 19px; }
+  .view-tab.on { background: rgba(255,255,255,.15); color: #fff; box-shadow: none; }
+  .vt-label { display: none; }
+
+  /* Only the header CTA becomes the floating + — the empty-state button
+     stays inline in the sheet. */
+  #addBtn {
+    position: fixed; z-index: 81;
+    right: 18px; bottom: calc(18px + env(safe-area-inset-bottom));
+    width: 58px; height: 58px; padding: 0; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    box-shadow: 0 14px 30px rgba(6,30,50,.35);
+  }
+  #addBtn svg.ico { width: 22px; height: 22px; }
+  #addBtn .add-label { display: none; }
+  .empty-state .add-btn { position: static; width: auto; height: 38px; padding: 0 16px; border-radius: 999px; }
+  .empty-state .add-btn svg.ico { width: 14px; height: 14px; }
+
+  /* sheet */
+  .main { display: block; padding: 0 10px 12px; margin: 0; }
+  .dash { display: block; }
+  .overview, .dash-row { display: none; }
+  .list-panel {
+    margin: -46px 0 0; padding: 4px 0 8px;
+    border: 0; border-radius: 32px 32px 26px 26px;
+    background: var(--sheet);
+    box-shadow: 0 -18px 50px rgba(8,40,60,.12);
+    overflow: hidden;
+  }
+  .list-panel-head { display: flex; flex-wrap: wrap; gap: 8px; padding: 18px 18px 6px; }
+  .list-panel-head h2 { display: none; }
+  .stats-line { order: 1; flex-basis: 100%; font-size: 12px; margin: 0; }
+  .search-wrap { order: 2; flex: 1 1 100%; max-width: none; }
+  .search-wrap input { width: 100%; padding: 9px 32px 9px 12px; font-size: 12px; }
+  body[data-view="calendar"] .list-panel { display: none; }
+  body:not([data-view="calendar"]) .cal-panel { display: none; }
+  .main { padding-top: 1px; }
+
+  .reminder-list { padding: 0 14px 4px; gap: 0; }
+  .reminder-item {
+    grid-template-columns: 48px 26px minmax(0, 1fr) auto;
+    gap: 10px; padding: 13px 0; border-radius: 0; border: 0;
+  }
+  .reminder-item:hover { background: transparent; }
+  .reminder-item + .reminder-item { border-top: 0; }
+  .reminder-item::after {
+    content: ""; position: absolute;
+    left: 69px; top: 41px; bottom: -13px;
+    border-left: 2px dotted var(--border);
+  }
+  .reminder-item:last-child::after { display: none; }
+  .reminder-item.done::after { display: none; }
+  .reminder-item.overdue { background: transparent; }
+  .reminder-item.overdue::before { display: none; }
+  .reminder-item.overdue .rem-time { color: var(--danger); }
+  .rem-time { font-size: 12px; padding-top: 4px; }
+  .rem-title { font-size: 15px; }
+  .rem-notes { font-size: 12.5px; -webkit-line-clamp: 2; }
+  .rem-actions { opacity: 1; }
+  .rem-actions .icon-btn { width: 27px; height: 27px; }
+
+  .completed-sec { padding: 8px 16px 14px; }
+  .empty-state { padding: 34px 16px 26px; }
+
+  /* calendar / clock become sheets too */
+  .cal-panel {
+    margin: -46px 0 0; padding: 20px 16px 18px;
+    border-radius: 32px 32px 26px 26px;
+    box-shadow: 0 -18px 50px rgba(8,40,60,.16), 0 20px 50px var(--accent-soft);
+  }
+  .clock-page {
+    margin: -46px 0 0; padding: 18px 16px 20px;
+    max-width: none; border-radius: 32px 32px 26px 26px;
+    border: 0; background: var(--sheet);
+    box-shadow: 0 -18px 50px rgba(8,40,60,.12);
+  }
+
+  .app-footer {
+    display: block; text-align: center;
+    padding: 20px 22px calc(104px + env(safe-area-inset-bottom));
+    font-size: 11px; line-height: 1.5;
+  }
+  .backup-row { margin: 12px 0 0; }
+}
+
+@media (min-width: 900px) and (max-width: 1180px) {
+  .main { grid-template-columns: minmax(0, 1fr) 318px; }
+  .dash-row { grid-template-columns: 1fr; }
+  .ring-card { padding: 16px 18px; }
+  .ring-wrap { width: 84px; height: 84px; }
+  .ring-mid { font-size: 18px; }
+  .app-body { padding: 20px 20px 4px; }
+}
 </style>
 </head>
 
@@ -1215,61 +1741,90 @@ div.g-day:hover { transform: none; }
   <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9zM19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></symbol>
   <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5M9 2h6M12 2v3"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></symbol>
 </svg>
 
 <!-- =======================================================================
-     HEADER — brand, mode toggle, theme switch
+     APP SHELL — left icon rail on desktop, floating bottom nav on phones
+     ======================================================================= -->
+<div class="app">
+
+<nav class="rail" aria-label="Primary">
+  <div class="rail-brand" aria-hidden="true">
+    <svg viewBox="0 0 64 40" xmlns="http://www.w3.org/2000/svg">
+      <path class="logo-blue" d="M32 0 H20 A20 20 0 0 0 20 40 H32 Z"/>
+      <path class="logo-orange" fill-rule="evenodd"
+            d="M32 0 H44 A20 20 0 0 1 44 40 H32 Z M47 7 A13 13 0 1 0 47 33 A13 13 0 1 0 47 7 Z"/>
+    </svg>
+  </div>
+  <div class="rail-nav" role="tablist" aria-label="Switch view">
+    <button class="view-tab rail-btn on" role="tab" aria-selected="true" data-view="list" title="Reminders" aria-label="Reminders"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-list"/></svg></button>
+    <button class="view-tab rail-btn" role="tab" aria-selected="false" data-view="calendar" title="Calendar" aria-label="Calendar"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-calendar"/></svg></button>
+    <button class="view-tab rail-btn" id="clockViewBtn" role="tab" aria-selected="false" data-view="clock" title="Clock — alarms, stopwatch, timer" aria-label="Open the clock page"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-clock"/></svg></button>
+  </div>
+  <span class="rail-spacer"></span>
+  <span class="rail-avatar" aria-hidden="true">S</span>
+</nav>
+
+<div class="app-body">
+
+<!-- =======================================================================
+     HEADER — desktop greeting / phone hero with week strip + today metric
      ======================================================================= -->
 <header class="app-header">
-  <div class="header-inner">
 
-    <div class="brand">
-      <!-- Brand mark: the switch pill (blue half, orange half with knob hole).
-           Flips horizontally in Personal mode — toggling the category literally
-           flips the switch. -->
-      <div class="brand-badge" aria-hidden="true">
-        <svg viewBox="0 0 64 40" xmlns="http://www.w3.org/2000/svg">
-          <!-- left half: rounded-left capsule, brand blue -->
-          <path class="logo-blue" d="M32 0 H20 A20 20 0 0 0 20 40 H32 Z"/>
-          <!-- right half: rounded-right capsule with a knob hole (evenodd) -->
-          <path class="logo-orange" fill-rule="evenodd"
-                d="M32 0 H44 A20 20 0 0 1 44 40 H32 Z M47 7 A13 13 0 1 0 47 33 A13 13 0 1 0 47 7 Z"/>
-        </svg>
-      </div>
-      <!-- Wordmark: dotless ı + CSS tittle that tints with the active mode.
-           Under it: time-of-day greeting (primary) + today's date (secondary). -->
-      <div class="brand-txt">
-        <h1>Sw<span class="tittle">ı</span>tchr</h1>
-        <small id="todayLine"></small>
-      </div>
+  <div class="brand">
+    <div class="brand-badge" aria-hidden="true">
+      <svg viewBox="0 0 64 40" xmlns="http://www.w3.org/2000/svg">
+        <path class="logo-blue" d="M32 0 H20 A20 20 0 0 0 20 40 H32 Z"/>
+        <path class="logo-orange" fill-rule="evenodd"
+              d="M32 0 H44 A20 20 0 0 1 44 40 H32 Z M47 7 A13 13 0 1 0 47 33 A13 13 0 1 0 47 7 Z"/>
+      </svg>
     </div>
+    <div class="brand-txt">
+      <h1><span class="wm">Sw<span class="tittle">ı</span>tchr</span><span class="screen-title">Reminders</span></h1>
+      <small id="todayLine"></small>
+      <span class="brand-sub">Ready for today's challenges?</span>
+    </div>
+  </div>
 
-    <!-- Study / Personal segmented pill toggle -->
-    <div class="mode-toggle" id="modeToggle" data-active="study" role="tablist" aria-label="Reminder category">
-      <span class="mode-thumb" aria-hidden="true"></span>
-      <button class="mode-btn active" data-mode="study" role="tab" aria-selected="true">
-        <span class="dot" aria-hidden="true"></span>Study
-      </button>
-      <button class="mode-btn" data-mode="personal" role="tab" aria-selected="false">
-        <span class="dot" aria-hidden="true"></span>Personal
-      </button>
-    </div>
+  <!-- Study / Personal segmented pill toggle -->
+  <div class="mode-toggle" id="modeToggle" data-active="study" role="tablist" aria-label="Reminder category">
+    <span class="mode-thumb" aria-hidden="true"></span>
+    <button class="mode-btn active" data-mode="study" role="tab" aria-selected="true">
+      <span class="dot" aria-hidden="true"></span>Study
+    </button>
+    <button class="mode-btn" data-mode="personal" role="tab" aria-selected="false">
+      <span class="dot" aria-hidden="true"></span>Personal
+    </button>
+  </div>
+
+  <div class="top-actions">
+    <!-- Phone-only shortcut to the calendar view -->
+    <button class="view-tab hero-cal-btn" role="tab" aria-selected="false" data-view="calendar" title="Calendar" aria-label="Open calendar"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-calendar"/></svg></button>
 
     <!-- Live clock (HH:MM:SS, 12/24h per settings; hidden on phones) -->
     <div class="clock" id="clock" role="timer" aria-label="Current time">--:--:--</div>
 
-    <!-- Light / dark toggle -->
-    <button class="icon-btn theme-btn" id="themeBtn" title="Toggle light/dark theme" aria-label="Toggle theme"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-moon"/></svg></button>
-
-    <!-- Clock page (alarms · stopwatch · timer) — desktop entry point;
-         on phones the List/Calendar/Clock switcher below the header does it -->
-    <button class="icon-btn" id="clockViewBtn" title="Clock — alarms, stopwatch, timer" aria-label="Open the clock page"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-clock"/></svg></button>
-
     <!-- Focus music: loops a calm, low-key track while the app is open -->
     <button class="icon-btn music-btn" id="musicBtn" title="Focus music" aria-label="Play focus music" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-music"/></svg></button>
 
+    <!-- Light / dark toggle -->
+    <button class="icon-btn theme-btn" id="themeBtn" title="Toggle light/dark theme" aria-label="Toggle theme"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-moon"/></svg></button>
+
     <!-- Settings (gear) → settings modal -->
     <button class="icon-btn" id="settingsBtn" title="Settings" aria-label="Open settings"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-gear"/></svg></button>
+
+    <!-- Primary CTA (desktop pill / phone floating +) -->
+    <button class="add-btn" id="addBtn"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus"/></svg><span class="add-label">Add Reminder</span></button>
+  </div>
+
+  <!-- Phone hero: 7-day strip + the day's headline number (filled by JS) -->
+  <div class="week-strip" id="weekStrip" aria-label="This week"></div>
+  <div class="hero-metric">
+    <p class="hero-date" id="heroDate">—</p>
+    <p class="hero-big"><span id="heroBig">0</span> <span class="hero-unit" id="heroUnit">reminders</span></p>
+    <p class="hero-sub" id="heroSub">Nothing scheduled today.</p>
   </div>
 </header>
 
@@ -1277,13 +1832,12 @@ div.g-day:hover { transform: none; }
      browsers block audible autoplay. -->
 <audio id="focusMusic" src="assets/focus-music.m4a" loop preload="metadata"></audio>
 
-<!-- Mobile-only List/Calendar switcher (desktop shows both panels side by
-     side, so this bar is hidden there; JS toggles body[data-view]). -->
+<!-- Phone-only List/Calendar/Clock switcher (desktop uses the rail). -->
 <div class="view-switch">
   <div class="view-tabs" role="tablist" aria-label="Switch view">
-    <button class="view-tab on" role="tab" aria-selected="true" data-view="list">List</button>
-    <button class="view-tab" role="tab" aria-selected="false" data-view="calendar">Calendar</button>
-    <button class="view-tab" role="tab" aria-selected="false" data-view="clock">Clock</button>
+    <button class="view-tab on" role="tab" aria-selected="true" data-view="list" aria-label="List"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-list"/></svg><span class="vt-label">List</span></button>
+    <button class="view-tab" role="tab" aria-selected="false" data-view="calendar" aria-label="Calendar"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-calendar"/></svg><span class="vt-label">Calendar</span></button>
+    <button class="view-tab" role="tab" aria-selected="false" data-view="clock" aria-label="Clock"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-clock"/></svg><span class="vt-label">Clock</span></button>
   </div>
 </div>
 
@@ -1291,6 +1845,48 @@ div.g-day:hover { transform: none; }
      MAIN — list panel + week calendar panel
      ======================================================================= -->
 <main class="main">
+
+  <div class="dash">
+
+  <!-- ------------------------ TODAY AT A GLANCE ----------------------- -->
+  <section class="card overview" aria-label="Today at a glance">
+    <div class="ov-head">
+      <h2>Today <span class="ov-date" id="ovDate"></span></h2>
+      <span class="ov-chip"><i aria-hidden="true"></i><span id="ovMode">Study</span></span>
+    </div>
+    <div class="ov-metrics">
+      <div class="ov-metric"><span class="k">Due today</span><b id="statDue">0</b><span class="u">on your list</span></div>
+      <div class="ov-metric"><span class="k">Next 7 days</span><b id="statUpcoming">0</b><span class="u">scheduled</span></div>
+      <div class="ov-metric"><span class="k">Completed</span><b id="statDone">0</b><span class="u">this week</span></div>
+    </div>
+    <div class="ov-chart" id="weekBars" aria-hidden="true"></div>
+  </section>
+
+  <div class="dash-row">
+    <!-- Completion ring for today -->
+    <section class="card ring-card" aria-label="Today's completion">
+      <div class="ring-wrap">
+        <svg viewBox="0 0 120 120" aria-hidden="true">
+          <circle class="ring-bg" cx="60" cy="60" r="50"></circle>
+          <circle class="ring-arc" id="ringArc" cx="60" cy="60" r="50"></circle>
+        </svg>
+        <span class="ring-mid" id="ringPct">0%</span>
+      </div>
+      <div class="ring-copy">
+        <h3>Today's progress</h3>
+        <p>Small steps still move the day forward.</p>
+        <span class="ring-foot" id="ringFoot">0 of 0 done</span>
+      </div>
+    </section>
+
+    <!-- Weekly completion bar -->
+    <section class="card progress-card" aria-label="Weekly progress">
+      <div class="pc-head"><h3>Week plan</h3><span id="barPct">0%</span></div>
+      <p class="pc-sub">Reminders completed this week</p>
+      <div class="bar"><i id="barFill"></i></div>
+      <div class="pc-ends"><span>Mon</span><span>Sun</span></div>
+    </section>
+  </div>
 
   <!-- ------------------------------ LIST ------------------------------ -->
   <section class="card list-panel" aria-label="Reminders">
@@ -1302,9 +1898,6 @@ div.g-day:hover { transform: none; }
         <input type="search" id="searchInput" placeholder="Search reminders…" aria-label="Search reminders">
         <span class="icon-btn" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><use href="#i-search"/></svg></span>
       </div>
-
-      <!-- Add button (category defaults to active mode) -->
-      <button class="add-btn" id="addBtn"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus"/></svg>Add Reminder</button>
 
       <!-- Stats line: "3 due today · 1 overdue" -->
       <p class="stats-line" id="statsLine" aria-live="polite"></p>
@@ -1333,10 +1926,13 @@ div.g-day:hover { transform: none; }
     </div>
   </section>
 
+  </div><!-- /.dash -->
+
   <!-- --------------------------- MONTH VIEW ---------------------------- -->
   <aside class="card cal-panel calendar-panel" aria-label="Month calendar">
     <div class="cal-head">
       <h3>Calendar</h3>
+      <span class="cal-badge">Month</span>
     </div>
 
     <!-- Month navigation: ‹ Month Year › + jump-to-today -->
@@ -1475,6 +2071,9 @@ div.g-day:hover { transform: none; }
   </div>
   <div class="push-status" id="pushStatus" hidden></div>
 </footer>
+
+</div><!-- /.app-body -->
+</div><!-- /.app -->
 
 <!-- Hidden file picker used by the Import button (kept outside the footer
      so styling exists; click() is triggered from JS). -->
@@ -3144,8 +3743,116 @@ div.g-day:hover { transform: none; }
     return remDate(a) - remDate(b);
   }
 
+  /* ---------------------------- dashboard ---------------------------- */
+
+  /** Phone week strip: today ± 3 days with reminder/festival dots.
+      Tapping a day deep-links into the calendar (jumpToDay). */
+  function renderWeekStrip() {
+    var el = $('#weekStrip');
+    if (!el) return;
+    var today = new Date(); today.setHours(0, 0, 0, 0);
+    var todayISO = toLocalISO(today);
+    var letters = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+    var out = '';
+
+    for (var off = -3; off <= 3; off++) {
+      var d = new Date(today); d.setDate(today.getDate() + off);
+      var iso = toLocalISO(d);
+      var rems = state.reminders.filter(function (r) {
+        return r.category === state.mode && r.date === iso;
+      });
+      var dots = rems.slice(0, 3).map(function (r) {
+        return '<i class="' + (r.done ? 'done' : '') + '"></i>';
+      }).join('');
+      if (festsOn(iso).length) dots += '<i class="fest"></i>';
+
+      out += '<button type="button" class="ws-day' + (iso === todayISO ? ' today' : '') + '"' +
+               ' data-gdate="' + iso + '" aria-label="' + iso + '">' +
+               '<span class="wd">' + letters[d.getDay()] + '</span>' +
+               '<span class="wn">' + d.getDate() + '</span>' +
+               '<span class="wdots">' + dots + '</span>' +
+             '</button>';
+    }
+    el.innerHTML = out;
+  }
+
+  /** Feed the dashboard cards + phone hero from the active category. */
+  function renderDashboard() {
+    var today = new Date(); today.setHours(0, 0, 0, 0);
+    var todayISO = toLocalISO(today);
+    var mine = state.reminders.filter(function (r) { return r.category === state.mode; });
+    var todays = mine.filter(function (r) { return r.date === todayISO; });
+    var doneToday = todays.filter(function (r) { return r.done; }).length;
+    var dueToday = todays.length - doneToday;
+    var pctToday = todays.length ? Math.round(doneToday / todays.length * 100) : 0;
+
+    // Monday-first week: chart bars + weekly completion.
+    var weekStart = new Date(today);
+    weekStart.setDate(weekStart.getDate() - ((weekStart.getDay() + 6) % 7));
+    var weekDays = [], weekTotal = 0, weekDone = 0;
+    for (var i = 0; i < 7; i++) {
+      var d = new Date(weekStart); d.setDate(weekStart.getDate() + i);
+      var iso = toLocalISO(d);
+      var dayRems = mine.filter(function (r) { return r.date === iso; });
+      var dayDone = dayRems.filter(function (r) { return r.done; }).length;
+      weekDays.push({ d: d, iso: iso, count: dayRems.length });
+      weekTotal += dayRems.length;
+      weekDone += dayDone;
+    }
+    var weekPct = weekTotal ? Math.round(weekDone / weekTotal * 100) : 0;
+    var nextWeek = Date.now() + 7 * 864e5;
+    var upcoming = mine.filter(function (r) {
+      var t = remDate(r).getTime();
+      return !r.done && t > Date.now() && t <= nextWeek;
+    }).length;
+
+    function setText(id, txt) { var el = $('#' + id); if (el) el.textContent = txt; }
+
+    // Overview card
+    setText('ovDate', today.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }));
+    setText('ovMode', state.mode === 'study' ? 'Study' : 'Personal');
+    setText('statDue', dueToday);
+    setText('statUpcoming', upcoming);
+    setText('statDone', weekDone);
+
+    var bars = $('#weekBars');
+    if (bars) {
+      var max = Math.max.apply(null, weekDays.map(function (w) { return w.count; }).concat([1]));
+      bars.innerHTML = weekDays.map(function (w) {
+        var h = Math.round(8 + (w.count / max) * 54);
+        var label = w.d.toLocaleDateString(undefined, { weekday: 'narrow' });
+        return '<span class="wk-bar' + (w.iso === todayISO ? ' today' : '') + '">' +
+                 '<i style="height:' + h + 'px"></i>' +
+                 '<span>' + label + '</span>' +
+               '</span>';
+      }).join('');
+    }
+
+    // Completion ring (r = 50 → circumference ≈ 314.16)
+    setText('ringPct', pctToday + '%');
+    setText('ringFoot', doneToday + ' of ' + todays.length + ' done');
+    var arc = $('#ringArc');
+    if (arc) arc.style.strokeDashoffset = String(314.16 * (1 - pctToday / 100));
+
+    // Weekly bar
+    setText('barPct', weekPct + '%');
+    var fill = $('#barFill');
+    if (fill) fill.style.width = weekPct + '%';
+
+    // Phone hero
+    setText('heroDate', today.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }));
+    setText('heroBig', todays.length);
+    setText('heroUnit', todays.length === 1 ? 'reminder' : 'reminders');
+    setText('heroSub', todays.length
+      ? pctToday + '% done · ' + dueToday + ' left today'
+      : 'Nothing scheduled today — tap + to add one.');
+
+    renderWeekStrip();
+  }
+
   /** Full re-render of list, completed section, stats and calendar. */
   function render() {
+    renderDashboard();
     renderList();
     renderCompleted();
     renderStats();
@@ -3163,6 +3870,7 @@ div.g-day:hover { transform: none; }
       var overdue = isOverdue(r);
       return '' +
       '<li class="reminder-item' + (overdue ? ' overdue' : '') + '" data-id="' + r.id + '">' +
+        '<span class="rem-time">' + esc(fmtTime(r.time)) + '</span>' +
         '<input type="checkbox" class="rem-check" data-action="toggle" aria-label="Mark &quot;' + esc(r.title) + '&quot; done"' + (r.done ? ' checked' : '') + '>' +
         '<div class="rem-body">' +
           '<div class="rem-title">' + esc(r.title) + '</div>' +
@@ -3207,6 +3915,7 @@ div.g-day:hover { transform: none; }
     listEl.innerHTML = done.map(function (r) {
       return '' +
       '<li class="reminder-item done" data-id="' + r.id + '">' +
+        '<span class="rem-time">' + esc(fmtTime(r.time)) + '</span>' +
         '<input type="checkbox" class="rem-check" data-action="toggle" checked aria-label="Mark &quot;' + esc(r.title) + '&quot; not done">' +
         '<div class="rem-body">' +
           '<div class="rem-title">' + esc(r.title) + '</div>' +
@@ -3254,7 +3963,7 @@ div.g-day:hover { transform: none; }
     var el = $('#todayLine');
     if (el) el.innerHTML =
       '<span class="greet">Good ' + part + ', ' + esc(USER_NAME) + '</span>' +
-      ' <span class="d">· ' +
+      ' <span class="d">' +
       esc(new Date().toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })) +
       '</span>';
   }
@@ -3645,7 +4354,7 @@ div.g-day:hover { transform: none; }
     $('#themeBtn').innerHTML = ico(theme === 'dark' ? 'sun' : 'moon');
     // Keep the browser UI (address bar, status bar) tinted to match the theme.
     var meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', theme === 'dark' ? '#0b0d13' : '#f4f6fc');
+    if (meta) meta.setAttribute('content', theme === 'dark' ? '#171910' : '#8fd4ef');
     savePrefs();
   }
 
@@ -3736,6 +4445,7 @@ div.g-day:hover { transform: none; }
       glanceDayStr = dstr;
       renderGreeting();
       renderGlance(state.query.length > 0);
+      renderDashboard();
     }
 
     // Live header clock + optional soft tick (once per second-change).
@@ -4015,6 +4725,13 @@ div.g-day:hover { transform: none; }
     var strip = $('#glanceStrip');
     if (strip) strip.addEventListener('click', function (e) {
       var btn = e.target.closest('.g-day[data-gdate]');
+      if (btn) jumpToDay(btn.getAttribute('data-gdate'));
+    });
+
+    // Phone week strip → open that day in the month calendar.
+    var ws = $('#weekStrip');
+    if (ws) ws.addEventListener('click', function (e) {
+      var btn = e.target.closest('.ws-day');
       if (btn) jumpToDay(btn.getAttribute('data-gdate'));
     });
 
@@ -4299,9 +5016,8 @@ div.g-day:hover { transform: none; }
     load();
     loadFestivals();
 
-    // Respect the OS color-scheme preference on first visit.
-    if (!localStorage.getItem(PREFS_KEY) &&
-        window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+    // First visit (no saved prefs): match the breakpoint's reference design.
+    if (!localStorage.getItem(PREFS_KEY) && window.innerWidth >= 900) {
       state.theme = 'dark';
     }
 
