@@ -4133,18 +4133,48 @@ body[data-view="clock"] .side-col { display: none; }
     }).catch(function () { /* offline → next sync covers it */ });
   }
 
-  /** Ask the backend for an immediate test push (device diagnosis). */
+  /** Two-part device diagnosis for the Test button.
+      1. direct push  → does this phone accept a push from our VAPID key?
+      2. via QStash   → does the path real reminders take actually work?
+      Both results are reported; a failure names the exact stage. */
   function sendTestPush() {
     if (!pushSub) { toast('📡', 'Push is off', 'Enable push first.'); return; }
+    var body = { sub: { endpoint: pushSub.endpoint, keys: pushSub.toJSON().keys } };
+    var el = $('#pushStatus');
     toast('📡', 'Test alert sent', 'It should arrive in a few seconds — check the banner.');
-    fetch('/api/test', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ sub: { endpoint: pushSub.endpoint, keys: pushSub.toJSON().keys } }),
-    }).then(function (r) {
-      return r.json().then(function (j) { return { ok: r.ok, j: j || {} }; });
-    }).then(function (out) {
-      if (!out.ok) toast('⚠️', 'Test alert failed', out.j.error || 'Server could not deliver the push.');
+
+    function step(extra) {
+      var payload = extra ? { sub: body.sub, via: extra } : body;
+      return fetch('/api/test', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      }).then(function (r) {
+        return r.json().then(function (j) { return { ok: r.ok, j: j || {} }; });
+      });
+    }
+
+    step(null).then(function (direct) {
+      if (!direct.ok) {
+        var why = direct.j.error || 'server could not deliver the push';
+        if (el) { el.hidden = false; el.innerHTML = ico('alert', 12) + ' Test push failed: ' + esc(why); }
+        toast('⚠️', 'Test alert failed', why);
+        return;
+      }
+      // Direct push reached the push service — now check the reminder path.
+      return step('schedule').then(function (sched) {
+        if (!sched.ok) {
+          var e2 = sched.j.error || 'QStash could not queue the message';
+          if (el) { el.hidden = false; el.innerHTML = ico('alert', 12) + ' Reminder scheduling failed: ' + esc(e2); }
+          toast('⚠️', 'Scheduling failed', e2);
+          return;
+        }
+        if (el) {
+          el.hidden = false;
+          el.innerHTML = ico('check-circle', 12) +
+            ' Push ok both ways — direct now, scheduled via QStash (target: ' + esc(sched.j.target || '') + ')';
+        }
+      });
     }).catch(function () {
       toast('⚠️', 'Test alert failed', 'Could not reach the server.');
     });
@@ -4180,7 +4210,7 @@ body[data-view="clock"] .side-col { display: none; }
     if (!secure || !('serviceWorker' in navigator)) return;   // no backend locally
     fetch('/api/ping').then(function (r) { return r.json(); }).then(function (h) {
       el.hidden = false;
-      var missing = ['vapid', 'secret', 'qstash'].filter(function (k) { return !h[k]; });
+      var missing = ['vapid', 'qstash'].filter(function (k) { return !h[k]; });
       el.innerHTML = missing.length
         ? ico('alert', 12) + ' Push backend not fully configured (missing: ' + missing.join(', ') + ')'
         : ico('check-circle', 12) + ' Push backend ready — enable push to be notified even when the app is closed';

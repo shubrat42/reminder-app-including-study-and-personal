@@ -77,5 +77,12 @@ check('sync result surfaces failures in the footer',
   /function pushSyncNote/.test(html) && /pushSyncNote\(out\.j\.error/.test(html), '');
 check('test-alert button + endpoint exist', /id="pushTestBtn"/.test(html) &&
   fs.existsSync('api/test.js'), '');
+check('/api/send does not reject a delivery when no verifier is configured',
+  /!receiver && !APP_SECRET\) authed = 'unsigned'/.test(apiSend),
+  'a 403 here silently killed every scheduled reminder while /api/test passed');
+check('/api/test can exercise the QStash → /api/send path',
+  /via === 'schedule'/.test(fs.readFileSync('api/test.js', 'utf8')), '');
+check('Test button reports direct push and scheduled path separately',
+  /step\('schedule'\)/.test(html), '');
 
 process.exit(fail);

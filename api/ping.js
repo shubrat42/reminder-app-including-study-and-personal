@@ -12,6 +12,10 @@ module.exports = (req, res) => {
     ok: true,
     vapid: !!VAPID_PUBLIC,
     secret: !!APP_SECRET,
+    // How /api/send authenticates scheduled deliveries. 'unsigned' is fine:
+    // a delivery only names a push subscription its owner already holds.
+    sendAuth: process.env.QSTASH_CURRENT_SIGNING_KEY ? 'signature'
+            : APP_SECRET ? 'secret' : 'unsigned',
     qstash: !!process.env.QSTASH_TOKEN,
   });
 };

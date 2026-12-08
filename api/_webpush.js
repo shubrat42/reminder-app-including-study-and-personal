@@ -58,18 +58,32 @@ function corsPreflight(req, res) {
 const RS = 4096;   // record size (single record)
 const PAD = 2;     // minimum padding bytes per spec
 
+/**
+ * Accept both subscription shapes in use here:
+ *   { endpoint, keys: { p256dh, auth } }   ← what the browser sends
+ *   { p256dh, auth }                       ← flat, used by the crypto tests
+ * Reading only the flat form made every real delivery throw before it was
+ * encrypted, so /api/test and /api/send both returned 500 and no background
+ * alert could ever reach the device.
+ */
+function keysOf(sub) {
+  const k = (sub && sub.keys) || sub || {};
+  return { p256dh: k.p256dh, auth: k.auth };
+}
+
 /** Encrypt `payload` for one subscription's `p256dh`/`auth` keys → Buffer. */
 function encryptFor(sub, payload) {
+  const { p256dh, auth } = keysOf(sub);
   // 1. The browser's p256dh is the RAW 65-byte uncompressed P-256 point
   //    (RFC 8291 §5) — Node's ECDH accepts it directly.
-  const uaRaw = b64uToBuf(sub.p256dh);
+  const uaRaw = b64uToBuf(p256dh);
   const ecdh = crypto.createECDH('prime256v1');
   ecdh.generateKeys();
 
   // 2. Shared secret + key derivation inputs.
   const secret = ecdh.computeSecret(uaRaw);
   const salt = crypto.randomBytes(16);
-  const authSecret = b64uToBuf(sub.auth);
+  const authSecret = b64uToBuf(auth);
   const asPub = ecdh.getPublicKey();               // 65-byte uncompressed point
   // RFC 8291 §3.3/§3.4: the AUTH secret salts the ECDH extract, and the
   // random per-message salt (sent in the header) salts the CEK/nonce extract.

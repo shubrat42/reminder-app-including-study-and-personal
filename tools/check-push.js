@@ -105,20 +105,34 @@ if (m) {
   check('k= matches VAPID_PUBLIC', m[2] === keys.VAPID_PUBLIC);
 }
 
-/* ---------- 3. subscription validation ---------- */
+/* ---------- 3. browser-shaped subscription ----------
+   The browser (and therefore /api/test + /api/send) always passes
+   { endpoint, keys: { p256dh, auth } }. Reading only the flat shape made
+   every delivery throw a 500, so background alerts never left the server. */
 function subFor(endpoint) {
   return { endpoint, keys: { p256dh: rawPoint.toString('base64url'), auth } };
 }
+let nestedEnc = null;
+let nestedErr = '';
+try { nestedEnc = wp.encryptFor(subFor('https://web.push.apple.com/QGx9abc'), payload); }
+catch (e) { nestedErr = e.message; }
+check('encryptFor accepts the browser { endpoint, keys } shape', !!nestedEnc && nestedEnc.length > 100);
+if (nestedErr) console.log('   ' + nestedErr);
+
+/* ---------- 4. subscription validation ---------- */
+function subForValidation(endpoint) {
+  return { endpoint, keys: { p256dh: rawPoint.toString('base64url'), auth } };
+}
 check('real fcm (Chrome/Android) subscription accepted',
-  wp.validSubscription(subFor('https://fcm.googleapis.com/fcm/send/abc123')));
+  wp.validSubscription(subForValidation('https://fcm.googleapis.com/fcm/send/abc123')));
 check('real apple (iOS) subscription accepted',
-  wp.validSubscription(subFor('https://web.push.apple.com/QGx9abc')));
+  wp.validSubscription(subForValidation('https://web.push.apple.com/QGx9abc')));
 check('real mozilla (Firefox) subscription accepted',
-  wp.validSubscription(subFor('https://updates.push.services.mozilla.com/wpush/v2/abc')));
+  wp.validSubscription(subForValidation('https://updates.push.services.mozilla.com/wpush/v2/abc')));
 check('arbitrary URL rejected (no open relay)',
-  !wp.validSubscription(subFor('https://evil.example.com/collect')));
+  !wp.validSubscription(subForValidation('https://evil.example.com/collect')));
 check('http endpoint rejected',
-  !wp.validSubscription(subFor('http://fcm.googleapis.com/fcm/send/abc123')));
+  !wp.validSubscription(subForValidation('http://fcm.googleapis.com/fcm/send/abc123')));
 check('bad keys rejected',
   !wp.validSubscription({ endpoint: 'https://fcm.googleapis.com/fcm/send/abc', keys: { p256dh: 'abc', auth } }));
 check('missing subscription rejected', !wp.validSubscription(null));
