@@ -1137,6 +1137,52 @@ div.g-day:hover { transform: none; }
 .toast .t-body { font-size: 12.5px; color: var(--text-soft); margin-top: 1px; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .toast .t-close { margin-left: auto; flex: none; }
 
+/* --- Ringing alert banner -------------------------------------------------
+   A due reminder doesn't beep once: the alarm loops and this banner stays
+   until "Turn off" (or the OS notification) is tapped. Keep it above every
+   other layer and clear of the floating mobile nav. */
+.ring-bar {
+  position: fixed; z-index: 210;
+  left: 14px; right: 14px; margin: 0 auto; max-width: 430px;
+  bottom: calc(88px + env(safe-area-inset-bottom));
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 13px; border-radius: 18px;
+  background: var(--glass-sheen), var(--glass-bg);
+  -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-brd); border-left: 4px solid var(--accent);
+  box-shadow: var(--shadow-md);
+  animation: toast-in .28s cubic-bezier(.4,0,.2,1) both;
+}
+.ring-bar[hidden] { display: none; }
+@media (min-width: 900px) {
+  .ring-bar { bottom: 26px; left: auto; right: 26px; margin: 0; }
+}
+.ring-ico {
+  flex: none; width: 34px; height: 34px; border-radius: 11px;
+  display: grid; place-items: center;
+  background: var(--accent-soft); color: var(--accent);
+  animation: ring-swing 1.1s ease-in-out infinite; transform-origin: 50% 15%;
+}
+@keyframes ring-swing {
+  0%, 100% { transform: rotate(-10deg); }
+  50%      { transform: rotate(10deg); }
+}
+.ring-text { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.ring-text b {
+  font-size: 13.5px; font-weight: 700;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.ring-text small { font-size: 11.5px; color: var(--text-soft); }
+.ring-stop {
+  flex: none; border: 0; cursor: pointer;
+  padding: 10px 15px; border-radius: 999px;
+  background: var(--danger); color: #fff;
+  font: 700 12.5px/1 var(--font);
+  transition: filter var(--t-fast), transform var(--t-fast);
+}
+.ring-stop:hover { filter: brightness(.94); }
+.ring-stop:active { transform: scale(.97); }
+
 /* ===========================================================================
    11. FOOTER
    ========================================================================= */
@@ -2472,6 +2518,16 @@ body[data-view="clock"] .side-col { display: none; }
 <!-- Toast region (fallback notifications + feedback messages) -->
 <div class="toast-region" id="toastRegion" aria-live="polite"></div>
 
+<!-- Ringing alert: shown while an alarm sounds; only "Turn off" silences it. -->
+<div class="ring-bar" id="ringBar" role="alert" aria-live="assertive" hidden>
+  <span class="ring-ico" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-bell"/></svg></span>
+  <span class="ring-text">
+    <b id="ringTitle">Reminder</b>
+    <small>Ringing — tap Turn off to stop</small>
+  </span>
+  <button type="button" class="ring-stop" id="ringStopBtn">Turn off</button>
+</div>
+
 <script>
 /* ============================================================================
    Switchr — application script
@@ -2691,13 +2747,18 @@ body[data-view="clock"] .side-col { display: none; }
     }
   }
 
-  /** App is open: the service worker forwards notification button presses. */
+  /** App is open: the service worker forwards notification button presses,
+      and asks the page to ring for a push that arrived while it's on screen. */
   function wireNotificationActions() {
     if (!('serviceWorker' in navigator)) return;
     navigator.serviceWorker.addEventListener('message', function (e) {
       var m = e.data || {};
       if (m.type === 'notification-action' && m.action && m.reminderId) {
         applyNotificationAction(m.action, m.reminderId);
+      } else if (m.type === 'ring-start') {
+        startRing({ id: m.id || '', title: m.title || '', tag: m.tag || '' });
+      } else if (m.type === 'ring-stop') {
+        stopRing(false);
       }
     });
   }
@@ -2827,6 +2888,7 @@ body[data-view="clock"] .side-col { display: none; }
       alertAudio.preload = 'auto';
       alertAudio.volume = state.soundVol;
       alertAudio.load();
+      if (ringState.on) playRingSound();   // sound changed mid-ring → keep ringing
     } catch (e) { alertAudio = null; }
   }
 
@@ -2863,6 +2925,106 @@ body[data-view="clock"] .side-col { display: none; }
         o.start(t + dt); o.stop(t + dt + 0.14);
       });
     } catch (e) { /* audio is best-effort */ }
+  }
+
+  /* ---------------------------- ringing alert ----------------------------
+     A fire isn't a single beep any more: the alarm loops and a banner stays
+     on screen until the user presses Turn off. Two entry points:
+       • a local fire (tick, clock alarm, timer) → startRing()
+       • a background push, when the app is on screen → the SW posts
+         { type: 'ring-start' } so this page rings instead of the OS
+     Turning it off posts ring-ack back to the worker, which also clears the
+     OS notification and stops its re-alert loop.
+     A hard cap keeps a forgotten phone from ringing forever.
+     ---------------------------------------------------------------------- */
+  var RING_MAX_MS = 2 * 60 * 1000;     // 2 min, then it self-silences
+  var ringState = { on: false, title: '', id: '', tag: '', chime: 0, stopAt: 0 };
+
+  /** Paint the ring banner from ringState. */
+  function renderRingBar() {
+    var bar = $('#ringBar');
+    if (!bar) return;
+    var t = $('#ringTitle');
+    if (t) t.textContent = ringState.title || 'Reminder';
+    var hint = bar.querySelector('.ring-text small');
+    if (hint) {
+      hint.textContent = state.soundVol
+        ? 'Ringing — tap Turn off to stop'
+        : 'Muted — tap Turn off to dismiss';
+    }
+    bar.hidden = !ringState.on;
+  }
+
+  /** Start (or restart) the ringing alert. */
+  function startRing(info) {
+    info = info || {};
+    ringState.on = true;
+    ringState.id = info.id || '';
+    ringState.tag = info.tag || '';
+    ringState.title = info.title || 'Reminder';
+    playRingSound();
+    renderRingBar();
+    clearTimeout(ringState.stopAt);
+    ringState.stopAt = setTimeout(function () { stopRing(true); }, RING_MAX_MS);
+  }
+
+  /** Loop the chosen alarm. `loop` on the audio element keeps the MP3 going
+      with no gap; the synthesized presets fall back to a repeating chime. */
+  function playRingSound() {
+    if (!ringState.on || state.soundVol === 0) return;   // muted = silent banner
+    stopChimeLoop();
+    try {
+      if (alertAudio) {
+        alertAudio.loop = true;
+        alertAudio.volume = state.soundVol;
+        alertAudio.currentTime = 0;
+        var p = alertAudio.play();
+        if (p && p.catch) p.catch(function () { startChimeLoop(); });
+      } else {
+        startChimeLoop();
+      }
+    } catch (e) { startChimeLoop(); }
+  }
+
+  /** Repeating WebAudio chime — used when there is no playable audio file. */
+  function startChimeLoop() {
+    stopChimeLoop();
+    if (!ringState.on || state.soundVol === 0) return;
+    playChime();
+    ringState.chime = setInterval(playChime, 2600);
+  }
+
+  function stopChimeLoop() {
+    if (ringState.chime) { clearInterval(ringState.chime); ringState.chime = 0; }
+  }
+
+  /** Silence the alert. `tellWorker` also clears the OS banner/re-alerting. */
+  function stopRing(tellWorker) {
+    var tag = ringState.tag;
+    if (!ringState.on) return;
+    ringState.on = false;
+    ringState.tag = '';
+    clearTimeout(ringState.stopAt);
+    ringState.stopAt = 0;
+    stopChimeLoop();
+    try {
+      if (alertAudio) {
+        alertAudio.loop = false;
+        alertAudio.pause();
+        alertAudio.currentTime = 0;
+      }
+    } catch (e) { /* best-effort */ }
+    renderRingBar();
+    if (tellWorker && tag && navigator.serviceWorker && navigator.serviceWorker.controller) {
+      navigator.serviceWorker.controller.postMessage({ type: 'ring-ack', tag: tag });
+    }
+  }
+
+  /** Wire the banner's Turn off button (once, at boot). */
+  function wireRingBar() {
+    var btn = $('#ringStopBtn');
+    if (btn) btn.addEventListener('click', function () { stopRing(true); });
+    renderRingBar();
   }
 
   /* --------------------------- custom sound URL --------------------------- */
@@ -4686,10 +4848,10 @@ body[data-view="clock"] .side-col { display: none; }
   }
 
   /** Unified fire path for reminders, alarms and the timer:
-      silent OS notification + the app's own (selected) alert sound. */
+      notification + the app's own looping alarm until it's turned off. */
   function notifyLike(rem) {
     notify(rem);
-    playAlert();
+    startRing({ id: rem.id, title: rem.title });
   }
 
   /** Fire a browser Notification (if allowed) for a due reminder. */
@@ -4780,6 +4942,7 @@ body[data-view="clock"] .side-col { display: none; }
   /** iOS/Safari: audio needs one user gesture before it can play — silently
       "unlock" both audio paths on the first tap so alerts work later. */
   function unlockAudio() {
+    if (ringState.on) return;             // never mute a live alarm to "unlock"
     try {
       var Ctx = window.AudioContext || window.webkitAudioContext;
       if (Ctx) playChime._ctx = playChime._ctx || new Ctx();
@@ -4839,7 +5002,7 @@ body[data-view="clock"] .side-col { display: none; }
     if (missed.length) {
       if (changed) saveReminders();
       render();                              // rolled-over dates must show
-      playAlert();                           // one sound for the whole batch
+      startRing({ id: missed[0].id, title: missed[0].title });   // rings until turned off
       toast('⏰',
         missed.length === 1 ? 'Reminder while you were away' : missed.length + ' reminders while you were away',
         missed.length === 1 ? missed[0].title : missed[0].title + ' + ' + (missed.length - 1) + ' more',
@@ -5361,6 +5524,7 @@ body[data-view="clock"] .side-col { display: none; }
     setupNotifications();
     registerServiceWorker();
     wireNotificationActions();  // Done/Snooze buttons pressed while app is open
+    wireRingBar();              // persistent ringing alert + Turn off
     restorePush();    // re-use the browser's saved push subscription if any
     checkBackend();   // show backend health line in the footer
     setInterval(tick, 1000);   // 1s: countdowns stay fresh, trigger check is cheap

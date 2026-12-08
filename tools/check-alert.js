@@ -39,15 +39,18 @@ check('in-app notification is silent (MP3 provides the sound)',
 console.log('[3] service worker');
 const sw = fs.readFileSync('sw.js', 'utf8');
 check('MP3 precached for offline', /'\.\/assets\/alarm\.mp3'/.test(sw), '');
-check('cache version bumped to v16', /remindly-v16/.test(sw), '');
+check('cache version bumped to v19', /remindly-v19/.test(sw), '');
+check('iOS gets one banner, not a re-alert flood', /if \(IS_IOS\) return;/.test(sw), '');
 check('push notification silent only while app is visible',
   /silent: appVisible/.test(sw), 'OS sound kept when app is closed');
 
 console.log('[4] actionable notifications');
 const apiSend = fs.readFileSync('api/send.js', 'utf8');
-check('alarm vibration pattern', /vibrate:\s*\[200, 100, 200, 100, 400\]/.test(sw), '');
+check('alarm vibration pattern', /vibrate:\s*\[400, 200, 400, 200, 700\]/.test(sw), '');
+check('banner keeps re-alerting until turned off', /RING_MS/.test(sw) && /renotify: true/.test(sw) &&
+  /action: 'stop'/.test(sw), 'ring loop + Turn off action');
 check('Done + Snooze action buttons', /action:\s*'done'/.test(sw) && /action:\s*'snooze'/.test(sw), '');
-check('payload carries reminder id + category', /id: data\.data && data\.data\.id/.test(sw) &&
+check('payload carries reminder id + category', /data: \{[\s\S]{0,200}?\bid,/.test(sw) &&
   /id: reminder\.id/.test(apiSend), '');
 check('click handler branches on event.action', /event\.action/.test(sw), '');
 check('open app gets postMessage action', /type:\s*'notification-action'/.test(sw) &&

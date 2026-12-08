@@ -97,9 +97,13 @@ function encryptFor(sub, payload) {
   const salt = crypto.randomBytes(16);
   const authSecret = b64uToBuf(sub.auth);
   const asPub = ecdh.getPublicKey();               // 65-byte uncompressed point
-  const prk = crypto.hkdfSync('sha256', secret, salt, Buffer.concat([utf8('WebPush: info\u0000'), asPub, uaRaw]), 32);
-  const cek = crypto.hkdfSync('sha256', Buffer.from(prk), authSecret, utf8('Content-Encoding: aes128gcm\u0000'), 16);
-  const nonce = crypto.hkdfSync('sha256', Buffer.from(prk), authSecret, utf8('Content-Encoding: nonce\u0000'), 12);
+  // RFC 8291 §3.3/§3.4: the AUTH secret salts the ECDH extract, and the
+  // random per-message salt (sent in the header) salts the CEK/nonce extract.
+  // Swapping them produces ciphertext every browser fails to decrypt, so the
+  // push event arrives with no data and the banner shows only a generic line.
+  const prk = crypto.hkdfSync('sha256', secret, authSecret, Buffer.concat([utf8('WebPush: info\u0000'), asPub, uaRaw]), 32);
+  const cek = crypto.hkdfSync('sha256', Buffer.from(prk), salt, utf8('Content-Encoding: aes128gcm\u0000'), 16);
+  const nonce = crypto.hkdfSync('sha256', Buffer.from(prk), salt, utf8('Content-Encoding: nonce\u0000'), 12);
 
   // 3. Pad the plaintext: payload + delimiter + padding zeros.
   const pt = Buffer.concat([payload, Buffer.from([0x02]), Buffer.alloc(PAD)]);

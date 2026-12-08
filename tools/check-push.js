@@ -53,10 +53,11 @@ const rawUa = client.getPublicKey();                      // 65-byte raw point
 const info = Buffer.concat([
   Buffer.from('WebPush: info\u0000'), serverEphPub, rawUa,
 ]);
-const prk = Buffer.from(crypto.hkdfSync('sha256', ecdhSecret, salt, info, 32));
+// RFC 8291: extract with salt=auth_secret, then extract with salt=header salt.
 const authBuf = Buffer.from(auth, 'base64url');
-const cek = Buffer.from(crypto.hkdfSync('sha256', prk, authBuf, Buffer.from('Content-Encoding: aes128gcm\u0000'), 16));
-const nonce = Buffer.from(crypto.hkdfSync('sha256', prk, authBuf, Buffer.from('Content-Encoding: nonce\u0000'), 12));
+const prk = Buffer.from(crypto.hkdfSync('sha256', ecdhSecret, authBuf, info, 32));
+const cek = Buffer.from(crypto.hkdfSync('sha256', prk, salt, Buffer.from('Content-Encoding: aes128gcm\u0000'), 16));
+const nonce = Buffer.from(crypto.hkdfSync('sha256', prk, salt, Buffer.from('Content-Encoding: nonce\u0000'), 12));
 
 // Decrypt: last 16 bytes of the record are the GCM tag.
 const data = ct.subarray(0, ct.length - 16);
