@@ -1,7 +1,7 @@
 // Functional test for the Switchr push backend (safe to delete).
 // 1. RFC 8188 encrypt → decrypt round-trip (simulating the browser side).
 // 2. VAPID ES256 JWT signature verification against the public key.
-// 3. HMAC request signing round-trip.
+// 3. Subscription validation (the only gate on /api/sync and /api/test).
 const crypto = require('crypto');
 const path = require('path');
 
@@ -105,15 +105,22 @@ if (m) {
   check('k= matches VAPID_PUBLIC', m[2] === keys.VAPID_PUBLIC);
 }
 
-/* ---------- 3. HMAC signing ---------- */
-const body = JSON.stringify({ hello: 'switchr' });
-const ts = String(Date.now());
-const sig = wp.sign(ts + '.' + body);
-const fakeReq = { headers: { 'x-timestamp': ts, 'x-sign': sig } };
-check('signed request verifies', wp.verifySigned(fakeReq, body) === null);
-const stale = { headers: { 'x-timestamp': String(Date.now() - 10 * 60 * 1000), 'x-sign': wp.sign((Date.now() - 10 * 60 * 1000) + '.' + body) } };
-check('stale timestamp rejected', wp.verifySigned(stale, body) === 'stale or bad timestamp');
-const tampered = { headers: { 'x-timestamp': ts, 'x-sign': sig } };
-check('tampered body rejected', wp.verifySigned(tampered, body + 'x') === 'bad signature');
+/* ---------- 3. subscription validation ---------- */
+function subFor(endpoint) {
+  return { endpoint, keys: { p256dh: rawPoint.toString('base64url'), auth } };
+}
+check('real fcm (Chrome/Android) subscription accepted',
+  wp.validSubscription(subFor('https://fcm.googleapis.com/fcm/send/abc123')));
+check('real apple (iOS) subscription accepted',
+  wp.validSubscription(subFor('https://web.push.apple.com/QGx9abc')));
+check('real mozilla (Firefox) subscription accepted',
+  wp.validSubscription(subFor('https://updates.push.services.mozilla.com/wpush/v2/abc')));
+check('arbitrary URL rejected (no open relay)',
+  !wp.validSubscription(subFor('https://evil.example.com/collect')));
+check('http endpoint rejected',
+  !wp.validSubscription(subFor('http://fcm.googleapis.com/fcm/send/abc123')));
+check('bad keys rejected',
+  !wp.validSubscription({ endpoint: 'https://fcm.googleapis.com/fcm/send/abc', keys: { p256dh: 'abc', auth } }));
+check('missing subscription rejected', !wp.validSubscription(null));
 
 process.exit(failed ? 1 : 0);

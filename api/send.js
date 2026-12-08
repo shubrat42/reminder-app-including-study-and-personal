@@ -11,7 +11,7 @@
    return 410 so QStash stops retrying.
    =========================================================================== */
 'use strict';
-const { encryptFor, vapidHeader, PUSH_TTL, json, corsPreflight } = require('./_webpush');
+const { sendPush, json, corsPreflight } = require('./_webpush');
 const { Receiver } = require('@upstash/qstash');
 
 // Verifies QStash's Upstash-Signature header — cryptographic proof that the
@@ -54,7 +54,11 @@ module.exports = async (req, res) => {
       req.headers['x-switchr-secret'] === process.env.APP_SECRET) {
     authed = true;
   }
-  if (!authed) return json(res, 403, { error: 'unauthorized' });
+  if (!authed) {
+    // Nothing can authenticate → every scheduled reminder would vanish silently.
+    console.error('api/send: rejected — set QSTASH_*_SIGNING_KEY and/or APP_SECRET in the deployment env');
+    return json(res, 403, { error: 'unauthorized (scheduler signing keys / APP_SECRET not configured)' });
+  }
 
   let msg;
   try { msg = JSON.parse(body); }
@@ -64,13 +68,13 @@ module.exports = async (req, res) => {
   if (!sub || !sub.endpoint || !reminder) return json(res, 400, { error: 'bad payload' });
 
   // Build the Notification payload the service worker will display.
-  const payload = JSON.stringify({
+  // `when` is formatted by the browser in the USER's timezone; formatting the
+  // timestamp here would render it in the server's timezone (UTC).
+  const when = reminder.when || new Date(reminder.at).toISOString().replace('T', ' ').slice(0, 16) + ' UTC';
+  const payload = {
     title: '⏰ ' + reminder.title,
     body: (reminder.notes ? reminder.notes + '\n' : '') +
-          (reminder.category ? '[' + reminder.category + '] ' : '') +
-          new Date(reminder.at).toLocaleString('en-IN', {
-            day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit',
-          }),
+          (reminder.category ? '[' + reminder.category + '] ' : '') + when,
     tag: 'switchr-' + reminder.id,       // dedupes re-fires of the same reminder
     renotify: true,                      // re-show if a previous one was closed
     requireInteraction: true,            // stays until dismissed (desktop)
@@ -81,28 +85,11 @@ module.exports = async (req, res) => {
     },
     icon: '/icons/icon-192.png',
     badge: '/icons/icon-192.png',
-  });
+  };
 
   try {
-    // 1. Encrypt for THIS browser's subscription (aes128gcm).
-    const ciphertext = encryptFor(sub, Buffer.from(payload, 'utf8'));
-
-    // 2. Address the push service named by the subscription's endpoint.
-    const endpoint = new URL(sub.endpoint);
-    const audience = endpoint.origin;
-
-    // 3. Deliver.
-    const res2 = await fetch(endpoint, {
-      method: 'POST',
-      headers: {
-        TTL: String(PUSH_TTL),
-        Authorization: vapidHeader(audience),
-        'Content-Type': 'application/octet-stream',
-        'Content-Encoding': 'aes128gcm',
-        'Content-Length': String(ciphertext.length),
-      },
-      body: ciphertext,
-    });
+    // Encrypt for THIS browser's subscription (aes128gcm) and deliver.
+    const res2 = await sendPush(sub, payload);
 
     if (res2.status === 404 || res2.status === 410) {
       // Subscription expired → tell the client via response body (QStash

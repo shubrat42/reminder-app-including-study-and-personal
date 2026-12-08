@@ -61,4 +61,21 @@ check('URL params stripped after applying', /history\.replaceState\(null, '', lo
 check('snooze resyncs QStash via saveReminders',
   /delete fired\[rem\.id\];[\s\S]{0,120}saveReminders\(\);[\s\S]{0,80}resyncs the QStash schedule|.\/\/ → resyncs the QStash schedule/.test(html), '');
 
+console.log('[5] background push scheduling');
+const apiSync = fs.readFileSync('api/sync.js', 'utf8');
+check('client no longer ships a placeholder signing secret', !/__APP_SECRET__/.test(html),
+  'it made every /api/sync call fail → nothing was ever queued');
+check('sync payload carries absolute epoch + local time label',
+  /at: at, when: whenLabel\(at\)/.test(html), 'server must not re-parse local date/time as UTC');
+check('/api/sync validates the subscription instead of a browser HMAC',
+  /validSubscription\(sub\)/.test(apiSync) && !/verifySigned/.test(apiSync), '');
+check('reminder occurrence comes from the client epoch',
+  /const base = Number\(r\.at\)/.test(apiSync), '');
+check('QStash publishes are deduplicated per occurrence',
+  /deduplicationId: sid/.test(apiSync), 're-syncs cannot queue duplicates');
+check('sync result surfaces failures in the footer',
+  /function pushSyncNote/.test(html) && /pushSyncNote\(out\.j\.error/.test(html), '');
+check('test-alert button + endpoint exist', /id="pushTestBtn"/.test(html) &&
+  fs.existsSync('api/test.js'), '');
+
 process.exit(fail);

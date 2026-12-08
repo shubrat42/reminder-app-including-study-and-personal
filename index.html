@@ -2309,6 +2309,9 @@ body[data-view="clock"] .side-col { display: none; }
     <button type="button" class="backup-btn" id="pushBtn" title="Background notifications: delivered even when Switchr is fully closed">
       <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-broadcast"/></svg><span id="pushBtnLabel">Enable push</span>
     </button>
+    <button type="button" class="backup-btn" id="pushTestBtn" hidden title="Send one test notification to this device right now">
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-bell"/></svg>Test alert
+    </button>
   </div>
   <div class="push-status" id="pushStatus" hidden></div>
 </footer>
@@ -2553,9 +2556,6 @@ body[data-view="clock"] .side-col { display: none; }
 
   var STORAGE_KEY   = 'remindly.reminders.v1'; // all reminders
   var PREFS_KEY     = 'remindly.prefs.v1';     // theme / mode / collapsed state
-  // Public signing key shared with our backend — it only authenticates
-  // schedule-sync requests, so it is safe to ship in the client bundle.
-  var APP_SECRET    = '__APP_SECRET__';
 
   /* Default name used in the greeting until the user sets one in Settings.
      The saved name lives in prefs (state.name) and wins over this. */
@@ -3683,6 +3683,8 @@ body[data-view="clock"] .side-col { display: none; }
         notes: '',
         date: toLocalISO(d),
         time: pad(d.getHours()) + ':' + pad(d.getMinutes()),
+        at: d.getTime(),
+        when: whenLabel(d.getTime()),
         repeat: 'none',
         category: ''
       };
@@ -4003,6 +4005,8 @@ body[data-view="clock"] .side-col { display: none; }
       b.disabled = true; return;
     }
     b.innerHTML = ico('broadcast') + (pushEnabled() ? 'Push on' : 'Enable push');
+    var test = $('#pushTestBtn');
+    if (test) test.hidden = !pushEnabled();   // only useful with a subscription
   }
 
   /** Enable push: permission → subscribe → first sync. */
@@ -4055,50 +4059,95 @@ body[data-view="clock"] .side-col { display: none; }
     toast('🔕', 'Push off', 'Background notifications cancelled.');
   }
 
+  /** Absolute epoch-ms a reminder is due, computed in the USER's timezone.
+      The server must never parse "date + time" itself: it runs in UTC, so an
+      8:30 pm reminder in India would have fired at 2:00 am. */
+  function remAtMs(r) {
+    if (typeof r.at === 'number' && isFinite(r.at) && r.at > 0) return r.at;
+    return remDate(r).getTime();
+  }
+
+  /** Notification-body time label, e.g. "8 Dec, 8:30 pm" (local time). */
+  function whenLabel(ms) {
+    var d = new Date(ms);
+    return d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) +
+           ', ' + fmtTime(pad(d.getHours()) + ':' + pad(d.getMinutes()));
+  }
+
   /** Serialized reminder state for /api/sync. */
   function pushSyncPayload() {
     return {
       sub: pushSub ? { endpoint: pushSub.endpoint, keys: pushSub.toJSON().keys } : null,
       reminders: state.reminders.map(function (r) {
+        var at = remAtMs(r);
         return { id: r.id, title: r.title, notes: r.notes, date: r.date,
-                 time: r.time, repeat: r.repeat, category: r.category };
+                 time: r.time, repeat: r.repeat, category: r.category,
+                 at: at, when: whenLabel(at) };
       }).concat(alarmsAsReminders()),   // alarms ride the same push pipeline
       completedIds: state.reminders.filter(function (r) { return r.done; }).map(function (r) { return r.id; }),
     };
   }
 
-  /** HMAC-sign a payload exactly the way /api/sync verifies it. */
-  function signPayload(ts, bodyStr) {
-    return crypto.subtle.importKey('raw', utf8Bytes(APP_SECRET),
-      { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']
-    ).then(function (key) {
-      return crypto.subtle.sign('HMAC', key, utf8Bytes(ts + '.' + bodyStr));
-    }).then(function (sig) {
-      return b64url(new Uint8Array(sig));
-    });
-  }
-  function utf8Bytes(s) { return new TextEncoder().encode(s); }
-  function b64url(bytes) {
-    var bin = '';
-    for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  /** Last sync outcome shown/toasted — avoids repeating the same warning. */
+  var lastPushNote = '';
+
+  /** Report the result of a sync in the footer status line. */
+  function pushSyncNote(err, pending) {
+    var el = $('#pushStatus');
+    if (err) {
+      if (lastPushNote !== err) toast('⚠️', 'Background reminders not scheduled', err);
+      lastPushNote = err;
+      if (el) {
+        el.hidden = false;
+        el.innerHTML = ico('alert', 12) + ' Background reminders not scheduled: ' + esc(err);
+      }
+      return;
+    }
+    lastPushNote = '';
+    if (el) {
+      el.hidden = false;
+      el.innerHTML = ico('check-circle', 12) + ' Background reminders armed — ' +
+        pending + ' queued on the server';
+    }
   }
 
-  /** Send the current schedule to the backend (signed). */
+  /** Send the current schedule to the backend. */
   function pushSyncNow(cancelAll) {
     if (!pushSub && !cancelAll) return;
     var payload = pushSyncPayload();
     if (cancelAll) payload.delete = true;
-    var bodyStr = JSON.stringify(payload);
-    var ts = String(Date.now());
-    signPayload(ts, bodyStr).then(function (sig) {
-      return fetch('/api/sync', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-Timestamp': ts, 'X-Sign': sig },
-        body: bodyStr,
-      });
-    }).then(function (r) { return r.json(); })
-      .catch(function () { /* offline → next sync covers it */ });
+    fetch('/api/sync', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    }).then(function (r) {
+      return r.json().then(function (j) { return { ok: r.ok, status: r.status, j: j || {} }; });
+    }).then(function (out) {
+      if (!out.ok || out.j.error) {
+        pushSyncNote(out.j.error || ('sync failed (HTTP ' + out.status + ')'));
+      } else if (out.j.failed) {
+        pushSyncNote(out.j.error || 'QStash rejected some reminders');
+      } else {
+        pushSyncNote(null, out.j.pending || 0);
+      }
+    }).catch(function () { /* offline → next sync covers it */ });
+  }
+
+  /** Ask the backend for an immediate test push (device diagnosis). */
+  function sendTestPush() {
+    if (!pushSub) { toast('📡', 'Push is off', 'Enable push first.'); return; }
+    toast('📡', 'Test alert sent', 'It should arrive in a few seconds — check the banner.');
+    fetch('/api/test', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sub: { endpoint: pushSub.endpoint, keys: pushSub.toJSON().keys } }),
+    }).then(function (r) {
+      return r.json().then(function (j) { return { ok: r.ok, j: j || {} }; });
+    }).then(function (out) {
+      if (!out.ok) toast('⚠️', 'Test alert failed', out.j.error || 'Server could not deliver the push.');
+    }).catch(function () {
+      toast('⚠️', 'Test alert failed', 'Could not reach the server.');
+    });
   }
 
   /** Debounced re-sync (fires at most 2s after the last change). */
@@ -5244,6 +5293,9 @@ body[data-view="clock"] .side-col { display: none; }
         if (pushEnabled()) disablePush(); else enablePush();
       });
     }
+
+    var pushTestBtn = $('#pushTestBtn');
+    if (pushTestBtn) pushTestBtn.addEventListener('click', sendTestPush);
 
     var soundBtn = $('#soundBtn');
     if (soundBtn) {

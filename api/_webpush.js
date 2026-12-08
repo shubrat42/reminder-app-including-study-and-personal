@@ -5,7 +5,7 @@
    - web-push encryption (RFC 8188 aes128gcm) + VAPID auth (ES256 JWT),
      implemented directly on Node's built-in crypto so the backend has
      exactly ONE npm dependency: the QStash SDK (fast cold starts).
-   - HMAC request signing so only OUR frontend can store push subscriptions.
+   - subscription validation (shape + real push-service hosts).
    - Tiny helpers for Vercel's request/response objects.
    =========================================================================== */
 'use strict';
@@ -17,7 +17,7 @@ const crypto = require('crypto');
 const {
   VAPID_PUBLIC = '',   // base64url public key (also served to the browser)
   VAPID_PRIVATE = '',  // base64url private key (32 bytes, d parameter)
-  APP_SECRET = '',     // shared secret for signing browser → api/sync requests
+  APP_SECRET = '',     // shared secret proving /api/send was called by our scheduler
 } = process.env;
 
 /** b64url (no padding) → Buffer. */
@@ -45,32 +45,6 @@ function corsPreflight(req, res) {
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
   res.end();
   return true;
-}
-
-/* ------------------------- request signing ------------------------------
-   The browser proves a /api/sync body is genuine by sending
-   X-Timestamp + X-Sign = HMAC-SHA256(APP_SECRET, timestamp + '.' + body).
-   Timestamp window (5 min) blocks replay of old requests.
-   ------------------------------------------------------------------------ */
-
-/** HMAC-SHA256 of `msg` with APP_SECRET, b64url-encoded. */
-function sign(msg) {
-  return crypto.createHmac('sha256', APP_SECRET).update(msg).digest('base64url');
-}
-
-/** Verify an X-Sign header. Returns null when valid, else a reject reason. */
-function verifySigned(req, body) {
-  if (!APP_SECRET) return 'server not configured (APP_SECRET missing)';
-  const ts = req.headers['x-timestamp'] || '';
-  const sig = req.headers['x-sign'] || '';
-  const tsNum = parseInt(ts, 10);
-  if (!tsNum || Math.abs(Date.now() - tsNum) > 5 * 60 * 1000) return 'stale or bad timestamp';
-  const expected = sign(ts + '.' + body);
-  if (sig.length !== expected.length ||
-      !crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) {
-    return 'bad signature';
-  }
-  return null;
 }
 
 /* ======================= WEB PUSH: RFC 8188 aes128gcm ===================
@@ -170,10 +144,59 @@ function privateKeyFromD() {
 /** TTL header value for push messages (4 days; Chrome caps at this). */
 const PUSH_TTL = 4 * 24 * 3600;
 
+/* ======================= subscription validation =======================
+   The browser is the only writer of subscriptions, and it is PUBLIC code:
+   a shared secret cannot be hidden in it (an earlier build shipped a
+   placeholder instead of the real secret, and every sync was rejected).
+   So instead of a signature we validate the shape of the subscription and
+   only allow the real push services — our server cannot be used as an open
+   relay to arbitrary URLs. The worst a caller can do is schedule a push to
+   their OWN subscription.
+   ---------------------------------------------------------------------- */
+const PUSH_HOST_RE = /(^|\.)(fcm\.googleapis\.com|push\.apple\.com|push\.services\.mozilla\.com)$|(^|\.)notify\.windows\.com$/;
+
+/** True when `sub` looks like a real browser push subscription. */
+function validSubscription(sub) {
+  try {
+    if (!sub || typeof sub.endpoint !== 'string' || !sub.keys) return false;
+    const url = new URL(sub.endpoint);
+    if (url.protocol !== 'https:') return false;
+    if (!PUSH_HOST_RE.test(url.hostname)) return false;
+    const p256dh = Buffer.from(String(sub.keys.p256dh || ''), 'base64url');
+    const auth = Buffer.from(String(sub.keys.auth || ''), 'base64url');
+    // p256dh is the raw uncompressed P-256 point; auth is a 16-byte secret.
+    return p256dh.length === 65 && p256dh[0] === 0x04 &&
+           auth.length >= 16 && auth.length <= 64;
+  } catch (e) { return false; }
+}
+
+/* ======================== push delivery ===============================
+   Encrypt a JSON payload for one subscription and hand it to its push
+   service. Shared by /api/send (scheduled reminders) and /api/test (the
+   "send me a test alert" button), so both use identical crypto + headers.
+   Returns the push service's Response.
+   ---------------------------------------------------------------------- */
+async function sendPush(sub, payloadObj) {
+  const ciphertext = encryptFor(sub, utf8(JSON.stringify(payloadObj)));
+  const endpoint = new URL(sub.endpoint);
+  return fetch(endpoint, {
+    method: 'POST',
+    headers: {
+      TTL: String(PUSH_TTL),
+      Urgency: 'high',              // alarm semantics — no batching/quiet delivery
+      Authorization: vapidHeader(endpoint.origin),
+      'Content-Type': 'application/octet-stream',
+      'Content-Encoding': 'aes128gcm',
+      'Content-Length': String(ciphertext.length),
+    },
+    body: ciphertext,
+  });
+}
+
 module.exports = {
   VAPID_PUBLIC, APP_SECRET,
   json, corsPreflight,
-  sign, verifySigned,
   encryptFor, vapidHeader, PUSH_TTL,
+  validSubscription, sendPush,
   b64uToBuf, bufToB64u, utf8,
 };
